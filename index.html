@@ -1,0 +1,789 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cities Online | 3D対戦</title>
+<link rel="stylesheet" href="/skin.css">
+<main>
+<header><img class="keyed" src="/media/network.bmp" width="16" alt="">Cities Online<span id="caption">　ネットワークゲーム</span><span class="grow"></span>
+<div id="captionButtons"><button id="sound">効果音 ON</button>
+<input id="volume" type="range" min="0" max="100" value="55" aria-label="効果音の音量" style="width:clamp(54px,8vw,112px);padding:0;margin:0;accent-color:#ffda55;cursor:pointer">
+<span id="volumeValue" style="min-width:3em;text-align:right;font-size:11px">55%</span>
+<button id="full" title="全画面表示" aria-label="全画面表示"><img class="keyed" src="/media/maximize.bmp" alt=""></button></div></header>
+<div id="controls" class="gameOnly">
+<button id="undo" disabled title="取り消せる行動はありません">取り消し</button><button id="cancel" disabled>選択解除</button><button id="negotiate">交渉</button><button id="bankBtn">銀行</button><button id="cardsBtn">発展カード</button><button id="reportBtn">Stat Report</button><span id="actSlot"></span>
+<button class="sep" id="download"><img src="/media/save.bmp" class="keyed" alt="">保存ファイルを出力</button>
+<button id="switch">2D表示</button><button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="拡大">＋</button><button id="resetView">視点リセット</button>
+</div>
+<div id="shell">
+<nav>
+<button id="netBtn" class="entryOnly active"><img class="keyed" src="/media/network.bmp" alt="">ネットワークゲーム</button>
+<button id="loadBtn" class="entryOnly"><img class="keyed" src="/media/opengame.bmp" alt="">ゲームを開く</button>
+<button id="configBtn" class="entryOnly"><img class="keyed" src="/media/settings.bmp" alt="">ゲーム設定</button>
+<button id="guide"><img class="keyed" src="/media/replay.bmp" alt="">遊び方</button>
+<footer>Cities Online　ブラウザ版</footer>
+</nav>
+<section id="entry"><h1>ネットワークゲーム</h1><img src="/media/haleakala.png" id="splash" alt=""><div id="entryForm"><label>ニックネーム<input maxlength="16" id="nick" placeholder="名前を入力"></label>
+<details><summary>マップとルールの設定</summary>
+<label>マップ <select id="mode"><option value="base">標準</option><option value="volcano">火山島</option><option value="gold">金鉱島</option></select></label><br>
+<label>序盤の7を振り直す <select id="no7"><option value="0">なし</option><option value="1">1周</option><option value="2">2周</option><option value="3">3周</option></select></label>
+<br><label>砂漠の位置 <select id="desert"><option value="random">ランダム</option><option value="center">中央に固定</option><option value="outside">中央以外</option></select></label>
+<br><label>数字チップの配置 <select id="layout"><option value="random">ランダム（6・8の隣接なし）</option><option value="spiral">原作の周回配置（方向を抽選）</option><option value="abc">ABC配置（反時計回り）</option></select></label>
+<div>周回・ABC配置は開始する角を抽選し、砂漠を飛ばして外から内へ配置します。</div>
+<div id="hint">拡張マップでは砂漠の位置が火山か金鉱になります。どちらも生産時に資源を選べます。火山の周囲には初期配置できず、噴火で建物が被害を受けます。</div></details>
+<button id="create">新しい部屋を作る</button><hr>
+<label>招待コード<input id="code" maxlength="8" placeholder="8桁のコード"></label><div class="joinRow"><button id="join">部屋に参加する</button><button id="watch">観戦する</button></div><small>観戦は招待コードのみで、対戦中でも入れます。観戦者には盤面と入室後のチャットが表示されます。</small><details id="restoreMenu"><summary>保存した対戦を再開</summary>
+<div id="resumeList"></div>各自の保存データで同じ席に戻ります。自分のファイルは他人に渡さないでください。部屋が消えた場合は最新の保存を持つ人が先に復元してください。<label>保存ファイルを開く<input type="file" accept=".cities" id="loadGame"></label></details></div></section>
+<div hidden id="room">
+<section id="waitingPage">
+<h1>ネットワークゲーム　<span id="lobbyCode"></span></h1>
+<div class="waitingGrid">
+<section><h2>プレイヤー　<span id="seatCount"></span></h2><table><thead><tr><th>色</th><th>名前</th><th>状態</th></tr></thead><tbody id="seats"></tbody></table></section>
+<section><h2>観戦者　<span id="audienceCount"></span></h2><ul id="audience"></ul></section>
+<div id="waitActions"><div id="colorPicker"><div id="colorTitle"></div><div id="swatches" role="group" aria-label="プレイヤーの色"></div></div><button id="begin">ゲーム開始</button><button id="unready">準備を取り消す</button><button id="leaveRoom">退出する</button></div>
+</div>
+<p id="waitNote"></p>
+<div class="waitingBottom">
+<section id="waitChat"><h2>チャット</h2></section>
+<section><h2>マップとルール</h2><div id="gameDetails"></div><div id="editRules"><button id="chooseMap">マップ選択</button><button id="optionsBtn">ゲーム設定</button></div></section>
+</div></section>
+<aside id="left">
+<div class="gameOnly"><h2>建設オプション</h2><div id="build"></div></div>
+<h2>プレイヤー</h2><ol id="list"></ol>
+<div id="pocket" class="gameOnly"><h2>手札</h2><div id="hand"></div><div id="other"></div></div>
+</aside>
+<div id="board" hidden><div id="world" hidden><canvas></canvas></div><svg viewBox="-342 -374 684 748"></svg><div id="bank"></div></div>
+<aside id="right">
+<h2>状況</h2><p id="info"></p><div id="panel"></div><button id="action"></button>
+<div id="trade" hidden><select id="from" aria-label="渡す資源"></select> <span id="rate"></span> <select id="to" aria-label="受け取る資源"></select><button id="swap">銀行で交換</button></div>
+<h2>Cities Online</h2><div id="roomCode">招待コード　<b id="key"></b>　<span id="watchCount"></span></div><div id="rules"></div>
+<div class="gameOnly"><h2>サイコロの出目</h2><div id="history" aria-label="出目の回数"></div></div>
+<h2>ネットワーク</h2><div id="network"><div id="messages" role="log"></div><form id="chat"><input aria-label="チャット" placeholder="チャット" maxlength="180" autocomplete="off"><button>送信</button></form></div>
+<div id="helpSlot"><details id="help"><summary>遊び方</summary>ドラッグで回転・傾き、ホイールで拡大縮小、右ドラッグで移動。途中再開は各自のブラウザで「保存した対戦を再開」を開き、同じ招待コードの自分の席を選びます。<br>裏向きの発展カードがない場合は手番開始時に自動でサイコロを振ります。勝利点カードを含め、カードがある場合は手動です。<br>「取り消し」は直前の建設・銀行交換を1回だけ戻します。初期開拓地は街道を置くまで変更できます。カードの購入・使用、プレイヤーとの交換、最長交易路の移動や手番終了は戻せません。<br>赤い候補をクリックして開拓地と街道を順番に2組配置。2軒目の周囲から資源を獲得します。サイコロの合計と同じ土地から生産し、7なら8枚以上の人は半分（切り捨て）を捨て、手番の人が盗賊を移動。黒い駒の土地は生産しません。<br>街道＝木・土 各1<br>開拓地＝木・土・羊・麦 各1<br>都市化＝麦2・鉱3<br>開拓地1点、都市2点。最長交易路（5本以上）と最大騎士力（3枚以上）は各2点。自分の手番で非公開の勝利点カードも含め10点で勝利。<br>発展カード＝羊・麦・鉱 各1。勝利点は購入直後から何枚でも公開できます。ほかは購入した次の手番から1ターン1枚。港は隣接する開拓地・都市で利用できます。</details></div>
+<button id="exit">退出する</button></aside></div></div>
+<div id="bottom"><output id="status">接続中…</output><span id="notice" class="gameOnly">ドラッグで回転・右ドラッグで移動</span><span id="saveNote" class="gameOnly"></span></div>
+</main>
+<dialog id="settingsBox"><h2>ゲーム設定</h2><div id="settingFields"></div><p>変更すると全員の準備が解除されます。</p><button id="applyRules">設定を反映</button> <button id="backRules">戻る</button></dialog>
+<dialog id="report"><form method="dialog"><button>閉じる</button><h2>対戦統計</h2></form><div id="reportBody"></div></dialog>
+<dialog id="removeSave" aria-labelledby="removeTitle"><form method="dialog"><h2 id="removeTitle">保存した対戦を削除</h2></form>
+<div class="deleteBody"><strong id="removeName"></strong><p>このブラウザから選択した保存データを削除します。元には戻せません。ほかの席や出力済みのファイルには影響しません。</p>
+<button id="keepSave" autofocus>キャンセル</button> <button id="confirmRemove">削除する</button></div></dialog>
+<dialog id="payment"><form method="dialog"><button>キャンセル</button><h2>銀行との自動交換</h2></form><div id="offers"></div></dialog>
+<script type="module" src="/scene.js"></script><script>
+const $=id=>document.getElementById(id)
+let state,flat=false,filterKind=null
+const modes={base:'標準',volcano:'火山島',gold:'金鉱島'}
+let selectedSave=null
+const savePrefix='cities-v1:'
+const configKeys=['mode','no7','desert','layout']
+const settings=(prefix='')=>Object.fromEntries(configKeys.map(k=>[k,k==='no7'?+$(prefix+k).value:$(prefix+k).value]))
+const optionText=(k,v)=>Array.from($(k).options).find(o=>o.value===String(v))?.textContent||$(k).options[0].textContent
+const settingText=m=>['砂漠 '+optionText('desert',m.desert),'数字 '+optionText('layout',m.layout),'序盤の7 '+optionText('no7',m.no7)].join(' ・ ')
+for(const k of configKeys){
+ const row=$(k).parentElement.cloneNode(true)
+ row.querySelector('select').id='edit'+k
+ $('settingFields').append(row)
+}
+function editRules(k){
+ for(const key of configKeys)$('edit'+key).value=state[key]
+ $('settingsBox').showModal();$('edit'+k).focus()
+}
+$('chooseMap').onclick=()=>editRules('mode')
+$('optionsBtn').onclick=()=>editRules('desert')
+$('backRules').onclick=()=>$('settingsBox').close()
+$('applyRules').onclick=()=>{send('settings',settings('edit'));$('settingsBox').close()}
+$('begin').onclick=()=>send(state.id===0?'start':'ready')
+$('unready').onclick=()=>send('ready')
+$('leaveRoom').onclick=()=>send('leave')
+function audience(viewers=[]){
+ $('audienceCount').textContent=viewers.length+'人'
+ $('audience').replaceChildren(...viewers.map(name=>{const li=document.createElement('li');li.textContent=name;return li}))
+}
+function waitingPage(m){
+ if(m.g){
+  $('settingsBox').close()
+  if($('network').parentElement===$('waitChat'))$('right').insertBefore($('network'),$('helpSlot'))
+  return
+ }
+ const host=m.id===0,ready=m.players[m.id]?.ready,canStart=m.players.length>=2&&m.players.slice(1).every(p=>p.online&&p.ready)
+ if($('network').parentElement!==$('waitChat'))$('waitChat').append($('network'))
+ $('lobbyCode').textContent='招待コード　'+m.code
+ $('seatCount').textContent=m.players.length+' / 4'
+ $('seats').replaceChildren(...m.players.map((p,i)=>{
+  const tr=document.createElement('tr')
+  const swatch=tr.insertCell();swatch.textContent='■';swatch.style.color=colors[i];swatch.title=colorNames[p.color]
+  swatch.style.webkitTextStroke='1px '+lightColors[p.color]
+  tr.insertCell().textContent=p.name+(i===m.id?'（自分）':'')
+  const status=tr.insertCell()
+  status.textContent=!p.online?'離席中':i===0?'ホスト':p.ready?'準備完了':'待機中'
+  status.style.color=!p.online?'#aaa':i===0?'#ffd55f':p.ready?'#74eb87':'#fff'
+  return tr
+ }))
+ audience(m.viewers)
+ $('begin').textContent=host?'ゲーム開始':'準備完了'
+ $('begin').hidden=!!m.spectator
+ $('colorPicker').hidden=!!m.spectator
+ if(!m.spectator){
+  const mine=m.players[m.id].color
+  $('colorTitle').textContent='自分の色　'+colorNames[mine]
+  $('swatches').replaceChildren(...colorNames.map((name,color)=>{
+   const btn=document.createElement('button'),taken=m.players.find(p=>p.color===color)
+   btn.title=name+(color===mine?'（選択中）':taken?'（'+taken.name+' が使用中）':'')
+   btn.setAttribute('aria-label',name)
+   btn.setAttribute('aria-pressed',String(color===mine))
+   btn.style.background=pieceColors[color]
+   btn.style.borderColor=lightColors[color]
+   btn.textContent=color===mine?'✓':taken?'×':''
+   btn.disabled=!!taken||(!host&&ready)
+   btn.onclick=()=>send('color',{color})
+   return btn
+  }))
+ }
+ $('begin').disabled=host?!canStart:!!ready
+ $('unready').hidden=host||!!m.spectator
+ $('unready').disabled=!ready
+ $('leaveRoom').textContent=m.spectator?'観戦を終了':'退出する'
+ $('waitNote').textContent=m.spectator?'観戦中　ゲーム開始を待っています。':host?(canStart?'全員の準備が整いました。ゲームを開始できます。':'招待コードを参加者に伝え、全員の準備が整うまでお待ちください。'):ready?'ホストの開始を待っています。':'マップとルールを確認し、準備完了を押してください。'
+ $('gameDetails').textContent=[modes[m.mode],'プレイヤー　2〜4人','勝利条件　10点先取','発展カード　あり','砂漠の位置　'+optionText('desert',m.desert),'数字チップ　'+optionText('layout',m.layout),'序盤の7を振り直す　'+optionText('no7',m.no7)].join('\n')
+ $('editRules').hidden=!host
+}
+function resumeList(){
+ const list=$('resumeList')
+ list.replaceChildren()
+ try{
+  const items=[]
+  for(const key of Object.keys(localStorage)){
+   if(!key.startsWith(savePrefix))continue
+   const raw=localStorage.getItem(key)
+   try{items.push({key,raw,item:JSON.parse(raw)})}catch{}
+  }
+  for(const {key,raw,item} of items.sort((a,b)=>b.item.time-a.item.time)){
+   const row=document.createElement('div'),button=document.createElement('button'),remove=document.createElement('button')
+   const label=item.code+' ・ '+item.name+' ・ '+new Date(item.time).toLocaleString('ja-JP')
+   button.textContent=label
+   button.onclick=()=>send('restore',{backup:item.backup})
+   remove.textContent='削除'
+   remove.setAttribute('aria-label',label+' を削除')
+   remove.onclick=()=>{
+    selectedSave={key,raw}
+    $('removeName').textContent=label
+    $('removeSave').showModal()
+   }
+   row.append(button,remove);list.append(row)
+  }
+  if(!items.length)list.textContent='保存した対戦はありません。'
+ }catch{list.textContent='保存一覧を読み込めませんでした。'}
+}
+$('keepSave').onclick=()=>$('removeSave').close()
+$('removeSave').onclose=()=>{selectedSave=null}
+$('confirmRemove').onclick=()=>{
+ if(!selectedSave)return
+ const {key,raw}=selectedSave
+ let result
+ try{
+  if(localStorage.getItem(key)!==raw)result='保存内容が変更されたため、削除を中止しました。'
+  else{localStorage.removeItem(key);result='保存データを削除しました。'}
+ }catch{result='削除できませんでした。'}
+ $('removeSave').close();resumeList();$('status').textContent=result
+}
+window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(savePrefix))resumeList()})
+resumeList()
+$('download').onclick=()=>{
+ if(!state?.backup)return
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([state.backup],{type:'application/octet-stream'}))
+ a.download='Cities-'+state.code+'-'+(state.id+1)+'-'+state.step+'.cities'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+$('loadGame').onchange=async e=>{
+ const f=e.target.files[0]
+ if(f&&f.size<24000)send('restore',{backup:(await f.text()).trim()})
+ else $('status').textContent='保存ファイルを確認してください'
+ e.target.value=''
+}
+function autosave(m){
+ $('download').disabled=!m.backup
+ $('saveNote').textContent='自動保存は利用できません'
+ if(!m.backup)return
+ try{
+  const name=m.players[m.id].name
+  localStorage.setItem('cities-v1:'+m.code+':'+m.id,JSON.stringify({time:Date.now(),code:m.code,name,backup:m.backup}))
+  $('saveNote').textContent='この端末に保存済み ・ ファイルは本人専用です'
+ }catch{$('saveNote').textContent='保存容量不足 ・ ファイルを出力してください'}
+}
+$('switch').onclick=()=>{flat=!flat;draw(state)}
+window.addEventListener('boardready',()=>{if(state?.g)draw(state)})
+const tip=document.createElement('div')
+tip.id='tileTip';tip.hidden=true;document.body.append(tip)
+function tileHint(e,k,n){
+ if(k==null){tip.hidden=true;return}
+ const odds=n?((6-Math.abs(7-n))*100/36).toFixed(1):'0.0'
+ tip.replaceChildren()
+ if(k<5){const img=new Image();img.src='/media/'+art[k]+'.bmp';img.alt='';tip.append(img)}
+ tip.append(names[k]+(n?'　'+n:''),document.createElement('br'),'Odds: '+odds+'%')
+ tip.hidden=false
+ tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-4,e.clientX-tip.offsetWidth/2))+'px'
+ tip.style.top=(e.clientY>70?e.clientY-tip.offsetHeight-13:e.clientY+16)+'px'
+}
+function layoutTiles(g){
+ const xy=([x,y])=>[-y/2,x*Math.sqrt(3)/2]
+ const sea=new Map()
+ const land=g.tiles.map((t,j)=>{
+  const [x,z]=xy([t.x,t.y])
+  return {x,z,k:g.types[j],n:g.rolls[j],j,file:art[g.types[j]]+'.jpg',rot:0}
+ })
+ for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+  if(Math.max(Math.abs(i),Math.abs(j),Math.abs(i+j))!==3)continue
+  sea.set([2*j+i,-3*i].join(),{x:1.5*i,z:(2*j+i)*Math.sqrt(3)/2,file:'ocean.jpg',rot:0})
+ }
+ for(const p of g.ports){
+  const t=g.tiles.find(t=>p.vs.every(v=>t.vs.includes(v)))
+  const [a,b]=p.vs.map(v=>g.points[v])
+  const port=sea.get([a[0]+b[0]-t.x,a[1]+b[1]-t.y].join())
+  if(!port)continue
+  const [lx,lz]=xy([t.x,t.y])
+  port.file=(p.kind===5?'3':art[p.kind])+'port.jpg'
+  port.rot=Math.atan2(port.x-lx,lz-port.z)
+  port.title=p.kind===5?'共通港 3:1':names[p.kind]+'港 2:1'
+ }
+ return [...sea.values(),...land]
+}
+function showBoard(m){
+ tileHint(null,null)
+
+ const active=!flat&&!!window.board3D
+ $('world').hidden=!active
+ document.querySelector('svg').hidden=active
+ document.querySelector('svg').style.display=active?'none':'block'
+ $('switch').textContent=active?'2D表示':'3D表示'
+ for(const id of ['minus','plus','resetView','notice'])$(id).hidden=!active
+ if(active)window.board3D(m,send,colors,art,names,layoutTiles(m.g),tileHint)
+}
+const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/room')
+function resourceText(v){return v.map((n,k)=>n?names[k]+'×'+n:'').filter(Boolean).join(' ＋ ')}
+function send(type,extra={}){
+ const plans=state?.payments?.[type]
+ if(Array.isArray(plans)&&plans.length>1&&!extra.give){
+  const box=$('offers')
+  box.replaceChildren('不足分　'+resourceText(plans[0].need)+'　を受け取るための支払いを選択')
+  for(const {give} of plans){
+   const b=document.createElement('button')
+   b.textContent=resourceText(give)+' を交換して'+(type==='buy'?'購入':'建設')
+   b.onclick=()=>{$('payment').close();send(type,{...extra,give})}
+   box.append(b)
+  }
+  $('payment').showModal();return
+ }
+
+ if(ws.readyState===1)ws.send(JSON.stringify({type,...extra}))
+ else if(ws.readyState===0)$('status').textContent='接続中です。接続後にもう一度お試しください'
+ else $('status').textContent='再読み込みして再接続してください'
+}
+ws.onopen=()=>{
+ $('status').textContent='接続済み ・ 2〜4人用'
+ const saved=sessionStorage.getItem('seat')
+ if(saved){const seat=JSON.parse(saved);send(seat.spectator?'watch':'resume',seat)}
+}
+ws.onclose=e=>{$('status').textContent=e.code===4001?'別のタブで再接続しました':'切断されました。再読み込みで再接続できます。';$('action').disabled=true}
+ws.onmessage=e=>{
+ const m=JSON.parse(e.data)
+ if(m.viewerCount!==undefined){if(m.viewers)audience(m.viewers);$('watchCount').textContent='観戦 '+m.viewerCount+'人';return}
+ if(m.chat){if(m.notify)playSounds(['ChatMessageReceived']);logLine(m.chat.from+' ＞ '+m.chat.text,true);return}
+ if(m.ended){sessionStorage.removeItem('seat');location.reload();return}
+ if(m.error){if(!state)sessionStorage.removeItem('seat');$('status').textContent=m.error;if(state?.g)$('info').textContent='操作できません。資源・手番・枚数を確認してください。';return}
+ if(m.sounds?.length){
+  playSounds(m.sounds)
+  if(m.sounds.includes('UndoAction'))logLine(m.players[m.turn].name+' が直前の行動を取り消しました')
+  if(m.sounds.includes('PlaceRobber')){
+   const j=m.g.robber,n=m.g.rolls[j]
+   logLine(m.players[m.turn].name+' が盗賊を移動　'+names[m.g.types[j]]+(n?'（'+n+'）':''))
+   if(m.g.phase!=='steal')logLine('奪える相手がいません')
+  }
+  if(m.theft){
+   const {from,to,kind}=m.theft
+   logLine(m.players[to].name+' が '+m.players[from].name+' から '+(kind===undefined?'資源':names[kind])+' を1枚奪いました')
+  }
+  if(m.sounds.includes('PlayVPCard'))logLine(m.players[m.turn].name+' が勝利点カードを公開しました')
+  if(m.sounds.includes('NoSteal'))logLine('盗賊で資源を奪いませんでした')
+  if(m.sounds.includes('TradeAccept'))logLine('交渉成立　資源を交換しました')
+ }
+ if(m.automatic)logLine(m.players[m.turn].name+'　自動でサイコロを振りました')
+ if(m.step!==state?.step){filterKind=null;$('payment').close()}
+ if(m.g?.autoTrade&&m.sounds?.includes('TradeToBank'))logLine('不足分を銀行で自動交換しました')
+ if(m.g&&m.step!==state?.step)logLine(m.players[m.turn].name+'　'+({home:'開拓地の配置',road:'街道の配置',roll:'手番開始',build:'建設・交換',roads:'街道建設',won:'勝利',gold:'資源選択',discard:'手札調整',robber:'盗賊移動',steal:'資源を奪う'})[m.g.phase]+(m.g.dice.length?'　出目 '+m.g.dice.join('+'):''))
+ state=m
+ colors=m.players.map((p,i)=>pieceColors[p.color]??legacyColors[i])
+ waitingPage(m)
+ document.querySelector('main').className=m.g?'active':'waiting'
+ $('caption').textContent=m.g?'　'+modes[m.mode]+'　10点戦':'　参加者の準備'
+ $('undo').hidden=!!m.spectator
+ $('undo').disabled=!m.undoLabel
+ $('undo').title=m.undoLabel?m.undoLabel+'を取り消す':'取り消せる行動はありません'
+ if(m.g)$('actSlot').append($('action'))
+ $('helpSlot').append($('help'))
+ $('rules').textContent=modes[m.mode]+(m.no7?' ・ 7なし '+m.no7+'周':'')
+ if(m.spectator){
+  $('caption').textContent+='　【観戦中】'
+  $('exit').textContent='観戦を終了'
+  for(const key of ['action','pocket','chat','trade','panel','download','saveNote','cancel','negotiate','bankBtn','cardsBtn'])$(key).hidden=true
+  $('build').parentElement.hidden=true
+ }else if(m.g)autosave(m)
+ $('watchCount').textContent='観戦 '+(m.watching||0)+'人'
+ sessionStorage.setItem('seat',JSON.stringify(m.spectator?{code:m.code,spectator:true}:{code:m.code,token:m.token}))
+ $('status').textContent=m.spectator?'観戦中 ・ チャットは閲覧のみ':'接続済み ・ 10点先取'
+ $('entry').hidden=true;$('room').hidden=false;$('key').textContent=m.code
+ $('list').replaceChildren(...m.players.map((p,i)=>{
+  const li=document.createElement('li')
+  li.textContent=(i===m.id?'あなた ・ ':'')+p.name+'　'+(!p.online?'離席中':m.turn===i?'手番':m.turn>=0?'':p.ready?'準備完了':'待機中')
+
+  if(m.g)playerPanel(li,p,i,m)
+  else li.style.color=p.online?(p.ready?'#00ff00':'#ff6868'):'#aaa'
+  return li
+ }))
+ $('info').textContent=m.turn<0?'全員が入室してから準備を押してください。2人以上で全員が準備すると開始します。':'第 '+(m.step+1)+' 手　'+m.players[m.turn].name+' の番です'
+ if(m.spectator&&m.turn<0)$('info').textContent='観戦中　プレイヤーの準備を待っています'
+ if(!m.spectator)$('action').textContent=m.turn<0?(m.players[m.id].ready?'準備を取り消す':'準備完了'):'手番を渡す'
+ if(m.g)draw(m)
+ requestAnimationFrame(()=>$('messages').scrollTop=$('messages').scrollHeight)
+}
+$('watch').onclick=()=>send('watch',{name:$('nick').value,code:$('code').value.trim().toUpperCase()})
+for(const id of ['join','create'])$(id).onclick=()=>send(id,{...settings(),name:$('nick').value,code:$('code').value.trim().toUpperCase()})
+$('action').onclick=()=>send(state.turn<0?'ready':state.g.phase==='roll'?'roll':'pass',{step:state.step})
+$('exit').onclick=()=>{if(state.spectator||state.turn<0||confirm('全員の対戦を終了して退出しますか？'))send('leave')}
+const legacyColors=['#ff7260','#75caff','#ffe04a','#da9aff']
+const colorNames=['白','赤','橙','青','茶','緑','紫','黒']
+const pieceColors=['#b9b9b9','#df2020','#ff8306','#2020df','#643200','#008000','#8c0082','#282828']
+const lightColors=['#f5f5f5','#ffaaaa','#ffd297','#b3d5ff','#d1b69c','#aaffaa','#ffafff','#a5a5a5']
+let colors=legacyColors
+const land=['#58ab81','#df8760','#a5cc6b','#efc45d','#a9b7c9','#e3cca2'],names=['木','土','羊','麦','鉱','砂漠','火山','金鉱']
+for(const id of ['from','to'])names.slice(0,5).forEach((n,i)=>$(id).add(new Option(n,i)))
+$('to').value=1
+$('swap').onclick=()=>send('trade',{from:+$('from').value,target:+$('to').value,step:state.step})
+const art=['timber','clay','sheep','wheat','ore','desert','volcano','gold']
+const devArt=['soldier','road','yop','monopoly','victory']
+const devNames=['騎士','街道建設','発見','独占','勝利点']
+let muted=false,level=55
+const fallbackClips=new Set()
+try{
+ const saved=JSON.parse(localStorage.getItem('cities.sound'))
+ if(Number.isInteger(saved?.level)&&saved.level>0&&saved.level<=100){
+  level=saved.level;muted=saved.muted===true
+ }
+}catch{}
+let audioContext,volumeNode
+const bufferCache=new Map()
+function bufferFor(name){
+ if(!bufferCache.has(name)){
+  const job=fetch('/media/'+name+'.mp3').then(res=>{
+   if(!res.ok)throw Error(name)
+   return res.arrayBuffer()
+  }).then(bytes=>audioContext.decodeAudioData(bytes))
+  bufferCache.set(name,job)
+  job.catch(()=>bufferCache.delete(name))
+ }
+ return bufferCache.get(name)
+}
+function unlockAudio(){
+ if(muted||!window.AudioContext)return
+ if(!audioContext){
+  audioContext=new AudioContext()
+  volumeNode=audioContext.createGain()
+  volumeNode.gain.value=level/100
+  volumeNode.connect(audioContext.destination)
+  for(const key of ['TradeAccept','TradeToBank','RollDice','EndTurn'])bufferFor(key).catch(()=>{})
+ }
+ if(audioContext.state==='suspended')audioContext.resume().catch(()=>{})
+}
+for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,unlockAudio,true)
+function updateVolume(){
+ const value=muted?0:level
+ if(volumeNode)volumeNode.gain.value=value/100
+ for(const clip of fallbackClips)clip.volume=value/100
+ $('volume').value=value
+ $('volume').setAttribute('aria-valuetext',value+'%')
+ $('volumeValue').textContent=value+'%'
+ $('sound').textContent=muted?'効果音 OFF':'効果音 ON'
+ $('sound').setAttribute('aria-pressed',String(!muted))
+}
+updateVolume()
+function saveVolume(){
+ try{localStorage.setItem('cities.sound',JSON.stringify({level,muted}))}catch{}
+}
+$('volume').oninput=()=>{
+ const value=$('volume').valueAsNumber
+ muted=value===0
+ if(!muted){level=value;unlockAudio()}
+ updateVolume()
+}
+$('volume').onchange=saveVolume
+$('sound').onclick=()=>{
+ muted=!muted
+ updateVolume();saveVolume()
+ if(!muted){unlockAudio();playSounds(['RollDice'])}
+}
+async function playSounds(names){
+ if(muted||!names.length)return
+ try{
+  if(!audioContext||audioContext.state!=='running'){
+   for(const name of names){
+    if(muted)return
+    const clip=new Audio('/media/'+name+'.mp3')
+    clip.volume=level/100
+    fallbackClips.add(clip)
+    await new Promise((resolve,reject)=>{
+     clip.onended=resolve;clip.onerror=reject
+     clip.play().catch(reject)
+    }).finally(()=>fallbackClips.delete(clip))
+   }
+   return
+  }
+  const clips=await Promise.all(names.map(bufferFor))
+  let when=audioContext.currentTime
+  clips.forEach((buf,i)=>{
+   const source=audioContext.createBufferSource()
+   source.buffer=buf;source.connect(volumeNode)
+   source.onended=()=>{
+    source.disconnect()
+    if(i===clips.length-1)$('sound').title='再生済み　'+names.join(' → ')
+   }
+   source.start(when);when+=buf.duration
+  })
+ }catch{
+  $('sound').title='効果音を再生できませんでした'
+  logLine('効果音を再生できませんでした。音声の許可を確認してください。')
+ }
+}
+function controls(m){
+ const {g,id,turn,hand,cards,fresh,rates}=m, mine=id===turn, phase=g.phase
+ const panel=$('panel'),other=$('other'),deal=g.offer,active=mine&&!deal,canBuild=active&&phase==='build'
+ const who=i=>m.players[i].name
+ const sendMove=(type,data={})=>send(type,{step:m.step,...data})
+ panel.replaceChildren();other.replaceChildren()
+ function put(parent,tag,text=''){
+  const e=document.createElement(tag);e.textContent=text;parent.append(e);return e
+ }
+ function button(parent,label,fn,disabled=false){
+  const e=put(parent,'button',label);e.disabled=disabled;e.onclick=fn;return e
+ }
+ function select(parent,arr){
+  const e=put(parent,'select');arr.forEach((v,i)=>e.add(new Option(v,i)));return e
+ }
+ function row(parent,label,max,values=[]){
+  const box=put(parent,'div',label);box.className='row'
+  const fields=names.slice(0,5).map((n,k)=>{
+   const el=put(box,'label',n)
+   const f=put(el,'input');f.type='number';f.min=0;f.max=max[k];f.value=values[k]||0
+   f.onfocus=()=>f.select()
+   return f
+  })
+  return ()=>fields.map(f=>+f.value)
+ }
+ const display=v=>v.map((x,k)=>x?names[k]+x:'').filter(Boolean).join('・')
+ const desc={home:'開拓地を配置',road:'街道を配置',roads:'無料の街道を配置　残り'+g.left+'本',roll:'サイコロを振る',build:'建設・交換',won:'勝利！',robber:'盗賊の移動先を選択',steal:'奪う相手を選択',discard:'資源を捨てるのを待っています'}
+ $('info').textContent=deal?'交換の交渉中':phase==='discard'?'7 が出ました　手札調整中':who(turn)+'　'+desc[phase]
+ for(const n of g.dice){const img=put($('info'),'img');img.src='/media/'+n+'.bmp';img.alt=String(n)}
+ $('action').hidden=!active||!['roll','build'].includes(phase)
+ $('trade').hidden=!canBuild
+ $('from').onchange=()=>$('rate').textContent=rates[+$('from').value]+' → 1'
+ $('from').onchange()
+ if(mine&&g.left>0&&phase==='build')put(panel,'p','無料の街道　残り'+g.left+'本（この手番まで）')
+ if(g.eruption)put(panel,'p','噴火　方向 '+g.eruption.side+' ・ '+g.eruption.result)
+ if(phase==='gold'){
+  $('info').textContent=who(g.chooser)+' が資源を選択　残り'+g.gold[g.chooser]+'枚'
+  if(g.chooser===id)g.bank.forEach((n,target)=>button(panel,names[target]+' を受け取る',()=>sendMove('gold',{target}),!n))
+ }
+ if(phase==='discard'&&g.discards[id]){
+  const give=row(panel,g.discards[id]+'枚捨てる',hand)
+  button(panel,'確定',()=>sendMove('discard',{give:give(),roundId:g.roundId}))
+ }
+ if(mine&&phase==='robber')put(panel,'p','現在地以外の陸タイルをクリックして盗賊を移動します。')
+ if(mine&&phase==='steal')put(panel,'p','黄色い輪の開拓地・都市を選ぶと1枚奪います。盗賊を選ぶと奪わずに進みます。')
+ if(mine&&phase==='steal')button(panel,'奪わない',()=>sendMove('skipSteal'))
+ if(mine&&phase==='steal')for(const target of g.victims)button(panel,who(target)+' から1枚奪う',()=>sendMove('steal',{target}))
+ if(deal){
+  put(panel,'p',who(deal.from)+' → '+who(deal.to)+'　'+display(deal.give)+' を渡し、'+display(deal.want)+' を受け取る')
+  if(deal.to===id){
+   button(panel,'承認する',()=>sendMove('accept'),deal.want.some((v,k)=>v>hand[k]))
+   button(panel,'断る',()=>sendMove('reject'))
+  }else if(deal.from===id)button(panel,'取り消す',()=>sendMove('reject'))
+ }
+ if(canBuild||deal?.to===id){
+  const box=put(panel,'details');put(box,'summary',deal?'対案を出す':'プレイヤーと交渉')
+  let target
+  if(!deal){
+   target=put(box,'select')
+   m.players.forEach((p,i)=>{if(i!==id&&p.online)target.add(new Option(p.name,i))})
+  }
+  const give=row(box,'渡す',hand,deal?.want),want=row(box,'受取',Array(5).fill(19),deal?.give)
+  button(box,deal?'対案を送る':'交換を提案',()=>sendMove(deal?'counter':'offer',{target:+target?.value,give:give(),want:want()}))
+ }
+
+ updatePanels(m,canBuild)
+ const deck=put(other,'div');deck.className='deck'
+ cards.forEach((n,k)=>{
+  if(!n&&!fresh[k])return
+  const box=put(deck,'div'),img=put(box,'img')
+  img.src='/media/'+devArt[k]+'.png';img.alt=devNames[k]
+  put(box,'span',devNames[k]+' ×'+(n+fresh[k])+(fresh[k]?'（新'+fresh[k]+'）':''))
+  if(!n||(k!==4&&g.played)||!active||!['roll','build'].includes(phase))return
+  const choices=[]
+  if(k===2||k===3)for(let j=0;j<(k===2?Math.min(2,g.bank.reduce((a,b)=>a+b,0)):1);j++)choices.push(select(box,names.slice(0,5)))
+  const use=button(box,k===4?'公開する':'使う',()=>{
+   const want=[0,0,0,0,0];choices.forEach(e=>want[+e.value]++)
+   sendMove('play',{target:k,want,kind:+choices[0]?.value})
+  })
+  if(k===2){
+   function available(){
+    const used=[0,0,0,0,0]
+    for(const field of choices){
+     for(const opt of field.options)opt.disabled=g.bank[+opt.value]<=used[+opt.value]
+     if(field.selectedOptions[0]?.disabled)field.value=Array.from(field.options).find(o=>!o.disabled)?.value??''
+     used[+field.value]++
+    }
+    use.disabled=!choices.length
+   }
+   choices.forEach((f,i)=>{f.onchange=available;f.setAttribute('aria-label','発見の資源 '+(i+1))});available()
+  }
+  if(k===3)choices[0].setAttribute('aria-label','独占する資源')
+ })
+}
+
+function draw(m){
+ if(filterKind)m={...m,options:{[filterKind]:m.options[filterKind]||[]}}
+
+ const {g,options:o}=m, mine=m.id===m.turn
+ document.querySelector('main').className='active'
+ $('board').hidden=false
+ const svg=document.querySelector('svg')
+ svg.replaceChildren()
+ function add(tag,attrs,text){
+  const a=document.createElementNS(svg.namespaceURI,tag)
+  for(const [k,v] of Object.entries(attrs))a.setAttribute(k,v)
+  if(text!==undefined)a.textContent=text
+  svg.append(a);return a
+ }
+ const pts=g.points.map(([x,y])=>[-y*30,x*30*Math.sqrt(3)])
+ svg.onpointerleave=()=>tileHint(null,null)
+ svg.onpointermove=e=>{const j=e.target.dataset.tile;tileHint(e,g.types[j],g.rolls[j])}
+ const moving=mine&&g.phase==='robber',stealing=mine&&g.phase==='steal'
+ const targets=[]
+ function interactive(el,name,fn){
+  el.setAttribute('role','button');el.setAttribute('aria-label',name);el.setAttribute('tabindex','0')
+  el.onclick=fn
+  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}
+ }
+ for(const {x:u,z:v,file,rot,n,j,title} of layoutTiles(g)){
+  const x=u*60,y=v*60
+  const im=add('image',{href:'/media/'+file,x:x-60,y:y-30*Math.sqrt(3),width:120,height:60*Math.sqrt(3),preserveAspectRatio:'none',style:'transform-box:fill-box;transform-origin:center;transform:rotate('+rot+'rad)'})
+  im.style.clipPath='polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%)'
+  if(title){const label=document.createElementNS(svg.namespaceURI,'title');label.textContent=title;im.append(label)}
+  if((moving&&(j===undefined||j===g.robber))||(stealing&&j!==g.robber))im.style.filter='brightness(.48)'
+  if(j===undefined)continue
+  im.dataset.tile=j
+  if(n)add('image',{href:'/media/'+String(n).padStart(2,'0')+'.jpg',x:x-17,y:y-17,width:34,height:34,style:'pointer-events:none;clip-path:circle(50%);transform-box:fill-box;transform-origin:center;transform:rotate('+((j*137+25)%360)+'deg)'})
+  if(j===g.robber){
+   const cx=x+(n?33:0)
+   add('circle',{cx,cy:y,r:11,fill:'#25221d',stroke:'#100e09','stroke-width':2,'pointer-events':'none'})
+   add('circle',{cx,cy:y-2,r:7,fill:'#444047','pointer-events':'none'})
+   if(stealing)targets.push(()=>interactive(add('circle',{cx,cy:y,r:16,class:'robberRing'}),'盗賊を選択して奪わない',()=>send('skipSteal',{step:m.step})))
+  }else if(moving)targets.push(()=>{
+   const hit=add('polygon',{points:g.tiles[j].vs.map(v=>pts[v].join(',')).join(' '),class:'robberTile'})
+   hit.dataset.tile=j
+   interactive(hit,'盗賊を移動 '+(j+1)+' '+names[g.types[j]]+(n?' '+n:''),()=>send('robber',{target:j,step:m.step}))
+  })
+ }
+ function pick(type,k,cx,cy){
+  const a=add('circle',{cx,cy,r:11,class:'pick'});const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=({city:'都市化',home:'開拓地',road:'街道',robber:'盗賊を移動'})[type];a.append(title)
+  a.onclick=()=>send(type,{target:k,step:m.step})
+ }
+ g.edges.forEach(([a,b],k)=>{
+  const [x1,y1]=pts[a],[x2,y2]=pts[b]
+  if(k in g.roads)add('line',{x1,y1,x2,y2,stroke:colors[g.roads[k]],'stroke-width':10})
+  if(o.road?.includes(k))pick('road',k,(x1+x2)/2,(y1+y2)/2)
+ })
+ pts.forEach(([x,y],k)=>{
+  const h=g.houses[k]
+  if(h)add('path',{d:h.city?'M-15 11V-6H-4V-15H13V11Z':'M-11 10V-3L0 -13L11 -3V10Z',transform:'translate('+x+' '+y+')',fill:colors[h.owner],stroke:'#102529','stroke-width':2})
+  if(stealing&&h&&g.tiles[g.robber].vs.includes(k)&&g.victims.includes(h.owner)){
+   targets.push(()=>interactive(add('circle',{cx:x,cy:y,r:18,class:'robberRing'}),m.players[h.owner].name+' から1枚奪う '+(k+1),()=>send('steal',{target:h.owner,step:m.step})))
+  }
+  for(const t of ['home','city'])if(o[t]?.includes(k))pick(t,k,x,y)
+ })
+ targets.forEach(drawTarget=>drawTarget())
+ if(m.spectator){
+  $('info').textContent=m.players[m.turn].name+'　'+({home:'開拓地の配置',road:'街道の配置',roll:'手番開始',build:'建設・交換',roads:'街道建設',won:'勝利',gold:'資源選択',discard:'手札調整',robber:'盗賊移動',steal:'資源を奪う'})[g.phase]+(g.dice.length?'　出目 '+g.dice.join('+'):'')
+  updatePanels(m,false);showBoard(m);return
+ }
+ $('hand').replaceChildren(...m.hand.map((n,k)=>{const a=document.createElement('em');const img=document.createElement("img");img.src="/media/"+art[k]+".bmp";a.textContent=names[k]+' '+n;a.prepend(img);return a}))
+ const phase=g.phase
+ $('action').textContent=phase==='roll'?'サイコロを振る':'手番を終える'
+ controls(m)
+ showBoard(m)
+}
+function logLine(text,chat=false){
+ const el=document.createElement('p')
+ el.className=chat?'chatLine':'system'
+ el.textContent=new Date().toTimeString().slice(0,5)+' '+text
+ if(chat)el.style.color='#e58ab3'
+ const box=$('messages')
+ box.append(el)
+ if(box.childElementCount>70)box.firstChild.remove()
+ box.scrollTop=box.scrollHeight
+}
+$('chat').onsubmit=e=>{
+ e.preventDefault()
+ const f=e.target.elements[0]
+ if(f.value.trim()){send('chat',{text:f.value.trim()});f.value=''}
+}
+function icon(name,alt=''){
+ const img=document.createElement('img')
+ img.src='/media/'+name+'.bmp';img.alt=alt
+ return img
+}
+function metric(name,label,value){
+ const el=document.createElement('span')
+ el.title=label+' '+value
+ el.append(icon(name,label),String(value))
+ return el
+}
+function playerPanel(li,p,i,m){
+ const g=m.g
+ li.replaceChildren();li.style.setProperty('--player',lightColors[p.color]??colors[i])
+ li.classList.toggle('turn',m.turn===i)
+ const name=document.createElement('div'),pts=document.createElement('strong')
+ name.className='playerName'
+ name.append((m.turn===i?'▶ ':'')+p.name+(i===m.id?'（自分）':'')+(!p.online?' 離席':''),pts)
+ pts.textContent=g.scores[i]+'点'+(m.id===i&&m.cards[4]&&g.phase!=='won'?' +'+m.cards[4]:'')
+ const stats=document.createElement('div');stats.className='stats'
+ stats.append(metric('resback','資源',p.count),metric('devback','発展',p.dev),metric('road32','最長交易路',g.lengths?.[i]||0),metric('soldier32','騎士',g.knights[i]))
+ const pieces=document.createElement('div');pieces.className='stats'
+ const own=Object.values(g.houses).filter(h=>h.owner===i)
+ pieces.append(metric('settlement32','残り開拓地',5-own.filter(h=>!h.city).length),metric('city32','残り都市',4-own.filter(h=>h.city).length),metric('road32','残り街道',15-Object.values(g.roads).filter(x=>x===i).length))
+ if(g.army===i)pieces.append(icon('shield','最大騎士力'))
+ if(g.longest===i)pieces.append(icon('win32','最長交易路'))
+ li.append(name,stats,pieces)
+}
+$('reportBtn').onclick=()=>{renderReport(state);$('report').showModal();$('reportBody').scrollTop=0}
+// StatsPane::CreateGameHeaderBlock and StatEngine::WritePlayerStat.
+function renderReport({g,players,detail,id}){
+ const body=$('reportBody'),scroll=body.scrollTop,doc=document.createDocumentFragment()
+ const rolls=g.counts||Array(11).fill(0),sum=v=>v.reduce((a,b)=>a+b,0)
+ function heading(tag,text){
+  const h=document.createElement(tag);h.textContent=text;doc.append(h)
+ }
+ heading('h3','Stat Report')
+ for(const [label,value] of [['マップ',modes[g.mode]||'標準'],['目標点',10],['ルールセット','標準・発展カード'+(g.mode&&g.mode!=='base'?'・'+modes[g.mode]:'')],['オプション',settingText(g)]]){
+  const line=document.createElement('div'),b=document.createElement('b')
+  b.textContent=label+'　';line.append(b,String(value));doc.append(line)
+ }
+ function block(title,rows){
+  heading('h4',title)
+  const table=document.createElement('table')
+  table.setAttribute('aria-label',title)
+  for(const [i,row] of rows.entries()){
+   const tr=table.insertRow()
+   row.forEach((value,j)=>{
+    const cell=document.createElement(!i||!j?'th':'td')
+    cell.textContent=value;tr.append(cell)
+   })
+  }
+  doc.append(table)
+ }
+ const pct=n=>(100*n).toFixed(1)+'%'
+ block('サイコロの出目（計 '+sum(rolls)+' 回）',[
+  ['出目',...rolls.map((_,i)=>i+2)],['回数',...rolls],
+  ['割合',...rolls.map(n=>pct(n/(sum(rolls)||1)))],
+  ['理論値',...rolls.map((_,i)=>pct((6-Math.abs(i-5))/36))]])
+ const records=players.map((_,i)=>g.report?.[i]||{gain:{},loss:{},bought:{},played:[]})
+ function section(title,labels,get,total){
+  block(title,[['プレイヤー','合計',...labels],...players.map((p,i)=>{
+   const row=get(records[i],i).map(v=>v??0)
+   return [p.name,total?total(records[i],i):sum(row),...row]
+  })])
+ }
+ section('得点',['建物','最長交易路','最大騎士力','勝利点カード'],(_,i)=>{
+  const structures=Object.values(g.houses).reduce((n,h)=>n+(h.owner===i?h.city?2:1:0),0)
+  const road=g.longest===i?2:0,army=g.army===i?2:0
+  return [structures,road,army,g.revealed?.[i]??(g.phase==='won'?g.scores[i]-structures-road-army:0)]
+ },(_,i)=>g.scores[i])
+ for(const [key,title] of [['gain','獲得資源'],['loss','消費・喪失資源'],['blocked','産出停止・未配布']]){
+  section(title,names.slice(0,5),(r,i)=>i===id?detail?.[key]||[0,0,0,0,0]:Array(5).fill('—'),
+   r=>key==='blocked'?(r.blocked||0)+(r.empty||0):sum(Object.values(r[key])))
+ }
+ heading('small','資源別の内訳は自分の席のみ表示します。')
+ section('資源の獲得元',['盤面','盗賊','銀行・港','交渉','発展カード'],r=>[r.gain.board,r.gain.robber,r.gain.trade,r.gain.deal,r.gain.dev])
+ section('資源の支払先・喪失理由',['購入','7','盗賊','銀行・港','交渉','発展カード'],r=>[r.loss.buy,r.loss.seven,r.loss.robber,r.loss.trade,r.loss.deal,r.loss.dev])
+ section('産出停止・未配布の理由',['盗賊','銀行の不足'],r=>[r.blocked,r.empty])
+ section('建設・購入',['街道','開拓地','都市','発展カード'],r=>[r.bought.road,r.bought.home,r.bought.city,r.bought.buy])
+ section('使用した発展カード',devNames,r=>[0,1,2,3,4].map(k=>r.played[k]))
+ section('行動回数',[],()=>[],r=>r.actions||0)
+ section('交易路の長さ',[],()=>[],(_,i)=>g.lengths?.[i]||0)
+ body.replaceChildren(doc);body.scrollTop=scroll
+}
+function updatePanels(m,canBuild){
+ if($('report').open)renderReport(m)
+ const {g,options:o}=m
+ $('bank').replaceChildren('銀行',...art.slice(0,5).map((_,k)=>icon(art[k],names[k])),metric('devback','発展カード',g.remaining))
+ const counts=g.counts||Array(11).fill(0),max=Math.max(1,...counts)
+ $('history').replaceChildren(...counts.map((n,i)=>{
+  const div=document.createElement('div'),bar=document.createElement('i')
+  bar.style.height=58*n/max+'px'
+  if(i+2===g.dice[0]+g.dice[1])div.className='hit'
+  div.append(String(n),bar,String(i+2));return div
+ }))
+ if(m.spectator)return
+ $('negotiate').disabled=!canBuild
+ $('bankBtn').disabled=!canBuild
+ $('cardsBtn').disabled=!m.cards.some(Boolean)&&!m.fresh.some(Boolean)
+ $('cancel').disabled=!filterKind
+ $('build').replaceChildren()
+ for(const [type,image,name,cost] of [['road','road32','街道','木・土'],['home','settlement32','開拓地','木・土・羊・麦'],['city','city32','都市','麦2・鉱3'],['buy','devback','発展','羊・麦・鉱']]){
+  const b=document.createElement('button')
+  if(type==='buy')b.setAttribute('aria-label','発展カード購入')
+  b.title=name+'　'+(type==='road'&&g.left>0?'無料':cost);b.append(icon(image),name)
+  b.disabled=type==='buy'?!canBuild||!g.remaining||!m.payments?.buy?.length:!state.options[type]?.length
+  const plans=m.payments?.[type]
+  if(!b.disabled&&plans?.[0]?.need.some(Boolean)){
+   b.classList.add('viaBank')
+   b.title+='　銀行で自動交換　'+(plans.length===1?resourceText(plans[0].give):'支払いを選択')+' → '+resourceText(plans[0].need)
+  }
+  b.classList.toggle('chosen',filterKind===type)
+  b.onclick=()=>{
+   if(type==='buy')return send('buy',{step:state.step})
+   filterKind=filterKind===type?null:type;draw(state)
+  }
+  $('build').append(b)
+ }
+}
+$('undo').onclick=()=>{
+ if(!state?.undoLabel||state.spectator||ws.readyState!==1)return
+ send('undo',{step:state.step})
+}
+$('cancel').onclick=()=>{filterKind=null;draw(state)}
+$('negotiate').onclick=()=>{
+ const box=$('panel').querySelector('details')
+ if(box)box.open=!box.open
+}
+$('bankBtn').onclick=()=>{$('from').focus();$('trade').scrollIntoView({block:'nearest'})}
+$('cardsBtn').onclick=()=>{$('other').scrollIntoView({block:'nearest'});$('other').animate([{backgroundColor:'#0060e0'},{backgroundColor:'black'}],800)}
+$('netBtn').onclick=()=>{$('restoreMenu').open=false;$('mode').closest('details').open=false;$('nick').focus()}
+$('configBtn').onclick=()=>{$('mode').closest('details').open=true;$('mode').focus()}
+$('loadBtn').onclick=()=>{$('restoreMenu').open=true;$('restoreMenu').scrollIntoView({block:'nearest'})}
+$('guide').onclick=()=>{
+ if(!state)$('entryForm').append($('help'))
+ $('help').open=!$('help').open
+ $('help').scrollIntoView({block:'nearest'})
+}
+if(!document.fullscreenEnabled)$('full').hidden=true
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('status').textContent='全画面表示を利用できません'}}
+for(const img of document.querySelectorAll('img.keyed')){
+ // Standard skin uses RGB(0,128,128) as the icon transparency key.
+ const key=()=>{
+  if(!img.naturalWidth||img.src.startsWith('data:'))return
+  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight
+  const ctx=c.getContext('2d');ctx.drawImage(img,0,0)
+  const pixels=ctx.getImageData(0,0,c.width,c.height),d=pixels.data
+  for(let i=0;i<d.length;i+=4)if(!d[i]&&d[i+1]===128&&d[i+2]===128)d[i+3]=0
+  ctx.putImageData(pixels,0,0);img.src=c.toDataURL()
+ }
+ if(img.complete)key();else img.addEventListener('load',key,{once:true})
+}
+
+</script></html>
