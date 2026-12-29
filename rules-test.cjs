@@ -25,7 +25,7 @@ for(const n of [2,3,4]){
  console.log(n,'players OK')
 }
 const r=setup(),[p,q]=r.list,g=r.g
-const move=(type,extra={},actor=0)=>game.act(r,{type,...extra},actor)
+const move=(type,extra={},actor=0)=>game.act(r,{type,offerId:g.offer?.id,...extra},actor)
 p.hand=[8,0,0,0,0];q.hand=[0,9,0,0,0]
 game.produce(r,[3,4])
 assert.equal(g.phase,'discard')
@@ -40,7 +40,10 @@ assert.equal(q.hand[1],4)
 assert.ok(move('offer',{target:1,give:[1,0,0,0,0],want:[0,1,0,0,0]}))
 assert.ok(!move('accept'))
 assert.ok(move('counter',{give:[0,2,0,0,0],want:[2,0,0,0,0]},1))
-assert.ok(move('accept'));assert.ok(!move('undo'));assert.deepEqual(game.cues(g),['TradeAccept','TradeToBank']);assert.deepEqual(p.hand,[2,3,0,0,0])
+assert.ok(move('choose',{target:1}))
+assert.ok(move('confirm',{},1))
+assert.deepEqual(p.hand,[4,1,0,0,0])
+assert.ok(move('confirm'));assert.ok(!move('undo'));assert.deepEqual(game.cues(g),['TradeExecute','TradeToBank']);assert.deepEqual(p.hand,[2,3,0,0,0])
 p.hand=[2,2,2,2,2];r.deck=[0]
 assert.ok(move('buy'));assert.ok(!move('undo'));assert.ok(!move('play',{target:0}))
 assert.ok(move('pass'));game.produce(r,[1,1]);assert.ok(move('pass',{},1))
@@ -133,6 +136,7 @@ for(const rate of [2,3,4]){
  assert.deepEqual(game.payments(room).road,[{give:[rate,0,0,0,0],need:[0,1,0,0,0]}])
  assert.ok(game.act(room,{type:'road',target}))
  assert.deepEqual(p.hand,[0,0,0,0,0])
+ assert.deepEqual(room.exchange,{actor:0,give:[rate,0,0,0,0],want:[0,1,0,0,0],build:'road'})
  assert.equal(g.report[0].loss.trade,rate)
  assert.equal(g.report[0].gain.trade,1)
  assert.equal(g.report[0].bought.road,1)
@@ -263,3 +267,67 @@ console.log('Robber, knight, eligible victims and blocked city OK')
   assert.equal(red.length,4);assert.equal(new Set(red.flatMap(t=>t.vs)).size,24)
  }
 }
+
+{
+ const room=setup(4),g=room.g
+ g.phase='build'
+ const give=[1,0,0,0,0],want=[0,1,0,0,0]
+ room.list.forEach(p=>p.hand=[3,3,0,0,0])
+ const go=(actor,type,extra={})=>game.act(room,{type,offerId:g.offer?.id,...extra},actor)
+ assert.ok(go(0,'offer',{give,want}))
+ const offerId=g.offer.id
+ assert.ok(go(1,'accept'));assert.ok(go(2,'reject'))
+ assert.ok(go(3,'counter',{give:[0,2,0,0,0],want:give}))
+ assert.ok(!go(0,'choose',{target:2}))
+ assert.ok(go(0,'offer',{give,want:[0,3,0,0,0]}))
+ assert.deepEqual(g.offer.replies.map(x=>x?.status),[undefined,'counter',undefined,'counter'])
+ assert.ok(!go(1,'accept',{offerId}))
+ assert.ok(go(2,'refuse'));assert.ok(!go(2,'accept'))
+ assert.ok(go(0,'choose',{target:1}));assert.ok(go(0,'confirm'))
+ assert.ok(!go(0,'confirm'));assert.ok(!go(3,'confirm'));assert.ok(go(1,'back'))
+ assert.ok(go(0,'choose',{target:3}));assert.ok(go(3,'confirm'));assert.ok(go(0,'confirm'))
+ assert.deepEqual(room.list.map(p=>p.hand.slice(0,2)),[[2,5],[3,3],[3,3],[4,1]])
+ assert.equal(g.report[0].gain.deal,2);assert.equal(g.report[3].loss.deal,2)
+ assert.ok(!go(0,'undo'));assert.ok(go(0,'pass'));assert.deepEqual(g.refused,[])
+}
+{
+ const room=setup(4),g=room.g
+ room.list.forEach((p,i)=>{p.hand.fill(0);p.hand[i]=7+i})
+ game.produce(room,[4,3]);g.sound='RollDice'
+ assert.deepEqual(game.cues(g),['RollDice','LoseCardsOn7'])
+ assert.deepEqual(g.discards,[0,4,4,5])
+ for(const j of [2,3,1]){
+  const give=[0,0,0,0,0];give[j]=g.discards[j]
+  assert.ok(game.act(room,{type:'discard',give},j))
+  assert.deepEqual(game.cues(g),[])
+  assert.ok(room.lines[0].includes('破棄（'+'木土羊麦鉱'[j]+'×'+give[j]+'）'))
+ }
+ assert.equal(g.phase,'robber')
+}
+for(const rate of [2,3,4]){
+ const room=setup(),g=room.g
+ g.phase='build';room.list[0].hand=[4,0,0,0,0]
+ const v=+Object.keys(g.houses).find(v=>g.houses[v].owner===0)
+ g.ports=rate===4?[]:[{vs:[v],kind:rate===2?0:5}]
+ assert.ok(game.act(room,{type:'trade',from:0,target:1}))
+ assert.deepEqual(room.exchange,{actor:0,give:[rate,0,0,0,0],want:[0,1,0,0,0],port:rate<4})
+ assert.ok(game.act(room,{type:'undo'}));assert.equal(room.exchange,undefined)
+}
+console.log('Group offers, two confirmations, seven and exchange details OK')
+
+for(const qty of [0,2]){
+ const room=setup(3),g=room.g
+ room.list.forEach((p,i)=>{p.name='ABC'[i];p.hand=[0,0,0,i*qty,0]})
+ room.list[0].cards[3]=1
+ assert.ok(game.act(room,{type:'play',target:3,kind:3}))
+ assert.match(room.lines[0],/A が独占を使用/)
+ assert.ok(room.lines[1].includes(qty?'麦を独占（Bから2枚、Cから4枚）':'麦を独占（獲得なし）'))
+ assert.equal(room.list[0].hand[3],3*qty)
+}
+{
+ const room=setup(),p=room.list[0]
+ p.cards[2]=1
+ assert.ok(game.act(room,{type:'play',target:2,want:[0,1,1,0,0]}))
+ assert.match(room.lines[1],/発見で土×1、羊×1/)
+}
+console.log('Discard, Monopoly and Year of Plenty logs OK')

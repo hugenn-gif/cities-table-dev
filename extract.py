@@ -15,7 +15,7 @@ for section in ['glseaports','gltilestandard','uicardsdev','uidice','uirescard',
    if name!='randomport.jpg':files['harbor-'+name]=data
   elif name!='randomport.jpg' and name not in ['side.jpg','resback.bmp','any.bmp']:
    files[name]=data
-for name in 'PlayVPCard UndoAction PlayerJoin PlayerLeave ChatMessageReceived YourTurn NoSteal PlaceSettlementOnPort WinGame LoseGame BuyDevelopmentCard EndTurn PlaceCity PlaceRoad PlaceRobber PlaceSettlement PlayMonopolyCard PlayRoadBuildingCard PlaySoldierCard PlayYearOfPlentyCard RollDice StealACard TradeExecute TradeAccept TradeOffer TradeCounter TradeRefuse TradeToBank LoseCardsOn7 LargestArmy LongestRoad VolcanicEruption VolcanicDestruction'.split():
+for name in 'PlayVPCard UndoAction PlayerJoin PlayerLeave ChatMessageReceived YourTurn NoSteal PlaceSettlementOnPort WinGame LoseGame BuyDevelopmentCard EndTurn PlaceCity PlaceRoad PlaceRobber PlaceSettlement PlayMonopolyCard PlayRoadBuildingCard PlaySoldierCard PlayYearOfPlentyCard RollDice StealACard TradeExecute TradeReject TradeSelect TradeAccept TradeOffer TradeCounter TradeRefuse TradeToBank LoseCardsOn7 LargestArmy LongestRoad VolcanicEruption VolcanicDestruction'.split():
  files[name+'.mp3']=z.read('Cities Online/sounds/Standard/'+name+'.mp3')
 print([(n,len(d),d[:2]) for n,d in files.items()][:15])
 print(len(files),sum(map(len,files.values())))

@@ -19,9 +19,14 @@ server.listen(0,'127.0.0.1',async()=>{
   }
  }
  try{
-  const a=await client(),b=await client()
-  const {code,token}=await a('create',{name:'甲'})
-  assert.equal((await b('join',{code,name:'乙'})).players.length,2)
+  const rules=require('./game.cjs'),originalStart=rules.start
+  // Exercise a non-host first seat; the rest of the test uses seat order.
+  rules.start=r=>originalStart(r,seats=>seats.reverse())
+  let a=await client(),b=await client()
+  const {code}=await a('create',{name:'甲'})
+  const joined=await b('join',{code,name:'乙'})
+  const token=joined.token
+  assert.equal(joined.players.length,2)
   const observer=await client()
   const lobby=await observer('watch',{code})
   assert.equal(lobby.players.length,2)
@@ -43,7 +48,10 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(configured.players[1].ready,false)
   await b('ready')
   let m=await a('start')
-  assert.deepEqual(m.players.map(p=>p.color),[5,6])
+  assert.equal(m.id,1)
+  assert.equal(m.turn,0)
+  assert.deepEqual(m.players.map(p=>p.color),[6,5])
+  ;[a,b]=[b,a]
   assert.ok((await a('color',{color:0})).error)
   assert.equal(m.g.types[0],5)
   assert.equal(m.g.layout,'abc')
@@ -103,6 +111,7 @@ server.listen(0,'127.0.0.1',async()=>{
   const next=await c('pass',{step:m.step})
   assert.equal(next.turn,1);assert.equal(next.watching,1)
   assert.ok(next.automatic)
+  assert.match(next.lines[0],/乙 が手番を終了/)
   assert.deepEqual(next.sounds,['EndTurn','RollDice'])
   assert.equal(next.g.counts.reduce((x,y)=>x+y),2)
   const backup=m.backup
@@ -113,12 +122,57 @@ server.listen(0,'127.0.0.1',async()=>{
    assert.ok((await d('restore',{backup:'AAAA'+backup.slice(4)})).error)
    const restored=await d('restore',{backup})
    assert.deepEqual(restored.hand,m.hand)
-   assert.deepEqual(restored.players.map(p=>p.color),[5,6])
+   assert.deepEqual(restored.players.map(p=>p.color),[6,5])
    assert.equal(restored.step,m.step)
    assert.equal(restored.code,code)
    assert.deepEqual(restored.g.houses,m.g.houses)
   }
-  console.log('OK')
+  // Simulate clients answering the same broadcast before receiving each other's updates.
+  const game=rules
+  game.start=r=>{
+   originalStart(r,()=>{});r.g.phase='build';r.g.dice=[2,4]
+   for(const p of r.list)p.hand=[3,3,1,1,1]
+   r.deck[r.deck.length-1]=3
+  }
+  const [host,yes,no,more]=await Promise.all([client(),client(),client(),client()])
+  const room=await host('create',{name:'host'})
+  for(const [i,guest] of [yes,no,more].entries()){
+   await guest('join',{name:'guest'+i,code:room.code})
+   await guest('ready')
+  }
+  const board=await host('start')
+  game.start=originalStart
+  const give=[1,0,0,0,0],want=[0,1,0,0,0]
+  const offer=await host('offer',{step:board.step,give,want})
+  const envelope={step:offer.step,offerId:offer.g.offer.id}
+  const results=await Promise.all([yes('accept',envelope),no('reject',envelope),more('counter',{...envelope,want:give,give:[0,2,0,0,0]})])
+  const latest=results.sort((a,b)=>b.step-a.step)[0]
+  assert.deepEqual(latest.g.offer.replies.slice(1).map(x=>x.status),['accept','reject','counter'])
+  const selected=await host('choose',{...envelope,step:latest.step,target:3})
+  const confirm={...envelope,step:selected.step,selection:selected.g.offer.selected.id}
+  const done=await Promise.all([host('confirm',confirm),more('confirm',confirm)])
+  const final=done.find(x=>x.exchange)
+  assert.equal(final.exchange.partner,3)
+  assert.deepEqual(final.exchange.want,[0,2,0,0,0])
+  assert.equal(final.g.offer,null)
+  assert.ok((await more('confirm',confirm)).error)
+  const spectator=await client()
+  await spectator('watch',{code:room.code})
+  const broadcasts=sockets.slice(-5).map(ws=>new Promise(resolve=>{
+   function onMessage(data){
+    const msg=JSON.parse(data)
+    if(msg.step===final.step+1){ws.off('message',onMessage);resolve(msg)}
+   }
+   ws.on('message',onMessage)
+  }))
+  const bought=await host('buy',{step:final.step})
+  assert.equal(bought.drawn,'独占')
+  for(const msg of await Promise.all(broadcasts)){
+   assert.match(msg.lines[0],/発展カードを購入/)
+   if(msg.id!==0)assert.ok(!('drawn' in msg)&&!JSON.stringify(msg).includes('独占'))
+  }
+  await host('leave')
+  console.log('WebSocket concurrent offers and confirmations OK')
  }finally{sockets.forEach(s=>s.terminate());server.close()}
 })
 

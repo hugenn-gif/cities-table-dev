@@ -70,6 +70,7 @@ function render(){
    part.x=x+d*Math.cos(a);part.z=z-d*Math.sin(a)
   }
  }
+ for(const obj of objects.children)if(obj.userData.upright)obj.rotation.y=Math.PI/2+a
  if(renderer){renderer.setSize(w,h,false);renderer.render(scene,camera)}
  else software(w,h)
  for(const {pos,el,corners} of layers){
@@ -77,6 +78,11 @@ function render(){
    const vs=corners.map(p=>p.clone().project(camera))
    const xs=vs.map(v=>(1+v.x)*w/2),ys=vs.map(v=>(1-v.y)*h/2)
    const l=Math.min(...xs),t=Math.min(...ys)
+   if(el.classList.contains('rollGlow')){
+    const path=scale=>[...xs,xs[0]].map((x,i)=>
+     (x-l+(1-scale)*((Math.max(...xs)+l)/2-x))+'px '+(ys[i%6]-t+(1-scale)*((Math.max(...ys)+t)/2-ys[i%6]))+'px').join(',')
+    el.style.setProperty('--rim','polygon(evenodd,'+path(1)+','+path(.94)+')')
+   }
    Object.assign(el.style,{left:l+'px',top:t+'px',width:Math.max(...xs)-l+'px',height:Math.max(...ys)-t+'px',clipPath:'polygon('+xs.map((x,i)=>(x-l)+'px '+(ys[i]-t)+'px').join(',')+')'})
    continue
   }
@@ -102,7 +108,7 @@ function software(w,h){
    if((b[0]-a[0])*(c[1]-a[1])>=(c[0]-a[0])*(b[1]-a[1]))continue
    const normal=b[3].clone().sub(a[3]).cross(c[3].clone().sub(a[3])).normalize()
    const depth=(a[2]+b[2]+c[2])/3
-   faces.push({a,b,c,attr,depth:depth+(obj.position.y<=0?1:0),mat:obj.material,normal})
+   faces.push({a,b,c,attr,depth:depth+(obj.userData.outline ? .5 : obj.position.y<=0?1:0),mat:obj.material,normal})
   }
  }
  faces.sort((a,b)=>b.depth-a.depth)
@@ -124,7 +130,7 @@ function software(w,h){
   ctx.restore()
  }
 }
-function update(m,send,colors,art,names,tiles,hint){
+function update(m,send,colors,art,names,tiles,hint,highlight,upright){
  const {g,options}=m
  for(const o of [...objects.children]){o.geometry.dispose();o.material.dispose();objects.remove(o)}
  for(const {el} of layers)el.remove()
@@ -147,14 +153,21 @@ function update(m,send,colors,art,names,tiles,hint){
    uv.setXY(i,.5+(u*Math.cos(rot)+v*Math.sin(rot))/2,.5+(u*Math.sin(rot)-v*Math.cos(rot))/Math.sqrt(3))
   }
   tile.material.dispose();tile.material=new T.MeshBasicMaterial({map:texture(file)})
-  const dim=(moving&&(j===undefined||j===g.robber))||(stealing&&j!==g.robber)
+  const dim=(highlight&&!highlight.targets.has(j))||(moving&&(j===undefined||j===g.robber))||(stealing&&j!==g.robber)
   if(dim)tile.material.color.setHex(0x777777)
   if(j===undefined)continue
   tile.userData={k,n};lands.push(tile)
+  if(highlight?.targets.has(j)){
+   const overlay=label(V(x,0,z),'')
+   layers.at(-1).corners=g.tiles[j].vs.map(v=>points[v])
+   overlay.className=highlight.blocked===j?'rollGlow blocked':'rollGlow'
+  }
   if(n){
    const chip=mesh(new T.CylinderGeometry(.28,.282,.04,40),0xffffff,x,.021,z,texture(String(n).padStart(2,'0')+'.jpg'),Math.PI/2-(j*137+25)*Math.PI/180)
+   chip.userData.upright=upright
    chip.material.dispose();chip.material=new T.MeshBasicMaterial({map:texture(String(n).padStart(2,'0')+'.jpg')})
   }
+  if(highlight&&!highlight.targets.has(j)&&n)objects.children.at(-1).material.color.setHex(0x777777)
   if(moving&&j!==g.robber){
    const el=label(V(x,0,z),'盗賊を移動 '+(j+1)+' '+names[k]+(n?' '+n:''),()=>send('robber',{target:j,step:m.step}))
    el.className='robberTile'
@@ -166,6 +179,7 @@ function update(m,send,colors,art,names,tiles,hint){
    const parts=[mesh(new T.CylinderGeometry(.085,.174,.42,24),0x211e20,x,.21,z),
     mesh(new T.SphereGeometry(.126,18,12),0x3a373a,x,.51,z),
     mesh(new T.CylinderGeometry(.184,.19,.055,24),0x171519,x,.03,z)]
+   if(highlight)for(const part of parts)part.material.color.multiplyScalar(.22)
    const point=V(x,.28,z)
    pawn={x,z,d:n ? .55 : 0,parts,point}
    if(stealing)ring(point,'盗賊を選択して奪わない',()=>send('skipSteal',{step:m.step}))
@@ -184,11 +198,23 @@ function update(m,send,colors,art,names,tiles,hint){
  g.edges.forEach(([u,v],k)=>{
   const a=points[u],b=points[v],mid=a.clone().lerp(b,.5)
   if(k in g.roads)mesh(new T.BoxGeometry(.158,.158,.696),colors[g.roads[k]],mid.x,.085,mid.z,null,Math.atan2(b.x-a.x,b.z-a.z))
+  if(highlight&&k in g.roads)objects.children.at(-1).material.color.multiplyScalar(.22)
   if(options.road?.includes(k))spot('road',k,mid,'街道')
  })
  points.forEach((p,k)=>{
   const h=g.houses[k]
-  if(h)house(p.x,p.z,colors[h.owner],h.city)
+  if(h){
+   const start=objects.children.length
+   house(p.x,p.z,colors[h.owner],h.city)
+   if(highlight)for(const piece of objects.children.slice(start)){
+    if(!highlight.vertices.has(k)){piece.material.color.multiplyScalar(.22);continue}
+    const outline=new T.Mesh(piece.geometry.clone(),new T.MeshBasicMaterial({color:0xffd344,side:T.BackSide}))
+    outline.position.copy(piece.position)
+    outline.scale.setScalar(1.18)
+    outline.userData.outline=true
+    objects.add(outline)
+   }
+  }
   if(stealing&&h&&g.tiles[g.robber].vs.includes(k)&&g.victims.includes(h.owner)){
    ring(p.clone().setY(h.city ? .27 : .16),m.players[h.owner].name+' から1枚奪う '+(k+1),()=>send('steal',{target:h.owner,step:m.step}))
   }

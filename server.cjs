@@ -43,7 +43,7 @@ function theftNotice(r,i){
 }
 function watchState(r,ws,ack,sounds=[],automatic=false){
  const g=r.g&&Object.fromEntries(visibleKeys.map(k=>[k,r.g[k]]))
- send(ws,{...lobby(r),theft:theftNotice(r,-1),spectator:true,ack,sounds,automatic,g,options:{},id:-1,code:r.code,mode:r.mode||g?.mode,no7:r.no7??g?.no7,turn:r.turn,step:r.step,players:publicPlayers(r),watching:r.viewers.size})
+ send(ws,{...lobby(r),lines:r.lines,exchange:r.exchange,theft:theftNotice(r,-1),spectator:true,ack,sounds,automatic,g,options:{},id:-1,code:r.code,mode:r.mode||g?.mode,no7:r.no7??g?.no7,turn:r.turn,step:r.step,players:publicPlayers(r),watching:r.viewers.size})
 }
 function countViewers(r){
  const notice={...lobby(r),viewerCount:r.viewers.size}
@@ -55,19 +55,32 @@ function endRoom(r){
  r.viewers?.clear()
  rooms.delete(r.code)
 }
+// Simultaneous replies are independent until the trader selects a partner.
+function currentAction(r,m,actor){
+ if(m.step===r.step)return true
+ const g=r.g,d=g.offer
+ if(g.phase==='discard')return m.type==='discard'&&m.roundId===g.roundId
+ if(!d||d.id!==m.offerId||!Number.isInteger(m.step)||m.step<d.id||m.step>r.step)return false
+ if(d.selected)return m.type==='confirm'&&m.selection===d.selected.id
+ return actor!==r.turn&&['counter','accept','reject','refuse'].includes(m.type)
+}
 function update(r,from,ack,changed=false,notice){
  const sounds=changed?game.cues(r.g):[]
  const newTurn=changed&&(r.g.sound==='EndTurn'||(r.g.phase==='roll'&&r.g.sound==='PlaceRoad'&&!r.g.played))
+ // An automatic roll is a second action in the same broadcast.
+ const lines=r.lines||[],draw=r.draw
  const automatic=game.autoRoll(r)
+ if(automatic)lines.push(...r.lines)
+ r.lines=lines
  if(automatic)sounds.push(...game.cues(r.g))
  const players=publicPlayers(r)
  for(const viewer of r.viewers||[])watchState(r,viewer,undefined,sounds,automatic)
- r.list.forEach((p,i)=>send(p.ws,{...lobby(r),theft:theftNotice(r,i),watching:r.viewers?.size||0,sounds:[
+ r.list.forEach((p,i)=>send(p.ws,{...lobby(r),lines:r.lines,exchange:r.exchange,theft:theftNotice(r,i),drawn:draw?.owner===i?draw.name:undefined,watching:r.viewers?.size||0,sounds:[
   ...(notice&&p.ws!==from?[notice]:[]),
   ...(newTurn&&i===r.turn?['YourTurn']:[]),...sounds,
   ...(changed&&r.g.phase==='won'?[i===r.turn?'WinGame':'LoseGame']:[])
  ],automatic,ack:p.ws===from?ack:undefined,undoLabel:r.g&&game.undoLabel(r,i),backup:save.seal(r,i),mode:r.mode||r.g?.mode,no7:r.no7??r.g?.no7,code:r.code,id:i,players,turn:r.turn,step:r.step,token:p.token,g:r.g,hand:p.hand,detail:p.detail,cards:p.cards,fresh:p.fresh,rates:p.hand?.map((_,k)=>game.rate(r.g,i,k)),payments:r.turn===i&&!r.g.offer?game.payments(r):{},options:r.turn===i&&!r.g.offer?game.options(r):{}}))
- delete r.theft
+ delete r.exchange;delete r.theft;delete r.lines;delete r.draw
 }
 wss.on('connection',ws=>{
  let r,p,watching=false,count=0,last=Date.now()
@@ -161,7 +174,8 @@ wss.on('connection',ws=>{
   }else if(m.type==='start'&&r.turn<0&&r.list[0]===p){
    if(r.list.length<2||!r.list.slice(1).every(q=>q.ready&&q.ws))return fail('全員の準備を待っています')
    game.start(r)
-  }else if(r.g&&(m.step===r.step||(r.g.phase==='discard'&&m.type==='discard'&&m.roundId===r.g.roundId))&&game.act(r,m,r.list.indexOf(p))){
+   r.lines=['手番順　'+r.list.map(p=>p.name).join(' → ')]
+  }else if(r.g&&currentAction(r,m,r.list.indexOf(p))&&game.act(r,m,r.list.indexOf(p))){
    changed=true
   }else return fail('現在は操作できません')
   update(r,ws,m.ack,changed,m.type==='join'?'PlayerJoin':null)
@@ -169,7 +183,15 @@ wss.on('connection',ws=>{
  ws.on('close',()=>{
   if(watching&&r.viewers.delete(ws))countViewers(r)
   if(!p||p.ws!==ws)return
-  if(r.g?.offer&&[r.g.offer.to,r.g.offer.from].includes(r.list.indexOf(p))){r.g.offer=null;r.g.sound=null;r.step++}
+  const d=r.g?.offer,j=r.list.indexOf(p)
+  if(d){
+   if(j===r.turn)r.g.offer=null
+   else{
+    if(d.selected?.partner===j)delete d.selected
+    d.replies[j]=null
+   }
+   r.step++
+  }
   p.ws=null;p.ready=false;p.left=Date.now()
   update(r,null,null,false,'PlayerLeave')
  })

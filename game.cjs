@@ -29,7 +29,9 @@ function spiral(types,corner,direction){
  for(const j of order)if(types[j]!==5)rolls[j]=abc[index++]
  return rolls
 }
-function start(r){
+function start(r,randomize=shuffle){
+ // Keep the socket, color and resume token together. Restores bypass start.
+ randomize(r.list)
  const types=shuffle([0,0,0,0,1,1,1,2,2,2,2,3,3,3,3,4,4,4,5])
  const desert=types.indexOf(5)
  if(r.desert==='center'){[types[0],types[desert]]=[types[desert],types[0]]}
@@ -217,19 +219,26 @@ function produce(r,dice){
  if(volcano>=0&&g.rolls[volcano]===sum(dice))erupt(r,volcano)
  nextGold(r)
 }
-const sounds={roll:'RollDice',pass:'EndTurn',road:'PlaceRoad',home:'PlaceSettlement',city:'PlaceCity',buy:'BuyDevelopmentCard',robber:'PlaceRobber',steal:'StealACard',discard:'LoseCardsOn7',offer:'TradeOffer',counter:'TradeCounter',accept:'TradeAccept',reject:'TradeRefuse',trade:'TradeToBank'}
+const sounds={roll:'RollDice',pass:'EndTurn',road:'PlaceRoad',home:'PlaceSettlement',city:'PlaceCity',buy:'BuyDevelopmentCard',robber:'PlaceRobber',steal:'StealACard',offer:'TradeOffer',counter:'TradeCounter',accept:'TradeAccept',reject:'TradeReject',refuse:'TradeRefuse',choose:'TradeSelect',trade:'TradeToBank'}
 // Keep one reversible command outside the public board. The step only increases.
 function undoLabel(r,actor){
  const u=r.undo
  if(!u||u.step!==r.step||actor!==r.turn||u.actor!==actor||r.g.offer||r.g.phase==='won')return
  return u.label
 }
+const resourceNames=['木','土','羊','麦','鉱']
+const cardsJP=['騎士','街道建設','発見','独占','勝利点']
+function amounts(v){return v.map((n,k)=>n?resourceNames[k]+'×'+n:'').filter(Boolean).join('、')}
 function act(r,m,actor=r.turn){
+ r.lines=[]
+ delete r.draw
  const g=r.g,p=r.list[actor],previousLongest=g.longest
  if(!p)return false
+ delete r.exchange
  if(m.type==='undo'){
   if(!undoLabel(r,actor))return false
   const u=r.undo
+  r.lines.push(p.name+' が'+u.label+'を取り消しました')
   delete g.last;delete g.left;delete g.lengths
   Object.assign(g,u.board,{sound:'UndoAction',award:null,autoTrade:false})
   g.report[actor]=u.record
@@ -258,6 +267,62 @@ function act(r,m,actor=r.turn){
  }
  return true
 }
+// Offers and all replies are stored from the current player's perspective.
+function negotiate(r,m,actor){
+ const {g,list,turn:i}=r,d=g.offer,me=list[actor],type=m.type
+ if(type==='offer'){
+  if(actor!==i||!validOffer(me,m)||d?.selected)return false
+  const replies=list.map((p,j)=>{
+   const prev=d?.replies[j]
+   if(!prev?.give)return null
+   return {...prev,status:matches(prev,m)?'accept':'counter'}
+  })
+  g.offer={id:r.step+1,from:i,give:m.give,want:m.want,replies}
+  return true
+ }
+ if(!d||m.offerId!==d.id)return false
+ if(actor===i&&type==='cancelOffer'){g.offer=null;return true}
+ if(d.selected){
+  const {partner,confirmed}=d.selected
+  if(actor!==i&&actor!==partner)return false
+  if(type==='back'){
+   if(actor===partner)d.replies[actor]={status:'reject'}
+   delete d.selected
+   return true
+  }
+  if(type!=='confirm'||confirmed.includes(actor)||!list[partner].ws||!list[i].ws)return false
+  const {give,want}=d.replies[partner],a=list[i].hand,b=list[partner].hand
+  if(!can(a,give)||!can(b,want))return false
+  confirmed.push(actor)
+  if(confirmed.length===2){
+   change(a,give,-1);change(a,want);change(b,want,-1);change(b,give)
+   r.exchange={actor:i,partner,give,want}
+   g.offer=null
+  }
+  return true
+ }
+ if(actor===i){
+  const k=m.target,reply=d.replies[k]
+  if(type!=='choose'||!Number.isInteger(k)||!reply?.give||!list[k].ws||
+     !can(list[i].hand,reply.give)||!can(list[k].hand,reply.want))return false
+  d.selected={id:r.step+1,partner:k,confirmed:[]}
+  return true
+ }
+ if(g.refused?.includes(actor))return false
+ if(type==='refuse'){
+  g.refused??=[];g.refused.push(actor);d.replies[actor]=null
+ }else if(type==='reject')d.replies[actor]={status:type}
+ else if(type==='accept'&&can(me.hand,d.want)){
+  d.replies[actor]={status:type,give:d.give,want:d.want}
+ }else if(type==='counter'&&validOffer(me,m)){
+  const reply={give:m.want,want:m.give}
+  d.replies[actor]={...reply,status:matches(reply,d)?'accept':'counter'}
+ }else return false
+ return true
+}
+function matches(a,b){
+ return a.give.every((n,k)=>n===b.give[k]&&a.want[k]===b.want[k])
+}
 function applyAction(r,m,actor){
  const {g,list}=r,i=r.turn,p=list[i],h=p.hand,k=m.target,t=m.type,b=bank(r),a=list[actor]
  if(!a||g.phase==='won'||typeof t!=='string')return false
@@ -281,18 +346,11 @@ function applyAction(r,m,actor){
   if(t!=='discard'||!g.discards[actor]||!vector(m.give)||sum(m.give)!==g.discards[actor]||!can(a.hand,m.give))return false
   change(a.hand,m.give,-1);g.discards[actor]=0
   if(!g.discards.some(Boolean))g.phase='robber'
- }else if(g.offer){
-  const {from,to,give,want}=g.offer
-  if(t==='reject'&&[from,to].includes(actor))g.offer=null
-  else if(t==='accept'&&actor===to&&can(a.hand,want)&&can(list[from].hand,give)){
-   change(a.hand,want,-1);change(a.hand,give);change(list[from].hand,give,-1);change(list[from].hand,want);g.offer=null
-  }else if(t==='counter'&&actor===to&&validOffer(a,m)){
-   g.offer={from:actor,to:from,give:m.give,want:m.want}
-  }else return false
+ }else if(g.offer||t==='offer'){
+  if(phase!=='build'||!negotiate(r,m,actor))return false
+  if(r.exchange)sound='TradeExecute'
  }else if(actor!==i)return false
- else if(t==='offer'&&g.phase==='build'&&Number.isInteger(k)&&k!==i&&list[k]?.ws&&validOffer(p,m)){
-  g.offer={from:i,to:k,give:m.give,want:m.want}
- }else if(t==='roll'&&g.phase==='roll'){
+ else if(t==='roll'&&g.phase==='roll'){
   let dice
   do{dice=[randomInt(1,7),randomInt(1,7)]}while(sum(dice)===7&&g.turnNo<g.no7*list.length)
   g.counts??=Array(11).fill(0)
@@ -314,12 +372,15 @@ function applyAction(r,m,actor){
   other[x]--;h[x]++;g.victims=[];resume()
  }else if(t==='pass'&&g.phase==='build'){
   change(p.cards,p.fresh);p.fresh=zero()
-  g.left=0;g.turnNo++;g.eruption=null;r.turn=(i+1)%list.length;g.phase='roll';g.dice=[];g.played=false
+  g.refused=[];g.left=0;g.turnNo++;g.eruption=null;r.turn=(i+1)%list.length;g.phase='roll';g.dice=[];g.played=false
  }else if(t==='trade'&&g.phase==='build'&&resource(m.from)&&resource(k)&&m.from!==k&&b[k]>0&&h[m.from]>=rate(g,i,m.from)){
-  h[m.from]-=rate(g,i,m.from);h[k]++
+  const give=zero(),want=zero()
+  give[m.from]=rate(g,i,m.from);want[k]=1
+  r.exchange={actor:i,give,want,port:give[m.from]<4}
+  h[m.from]-=give[m.from];h[k]++
  }else if(t==='buy'&&g.phase==='build'&&r.deck.length){
   pay()
-  const card=r.deck.pop();(card===4?p.cards:p.fresh)[card]++;g.remaining=r.deck.length
+  const card=r.deck.pop();r.draw={owner:i,name:cardsJP[card]};(card===4?p.cards:p.fresh)[card]++;g.remaining=r.deck.length
  }else if(t==='play'&&['roll','build'].includes(g.phase)&&(!g.played||k===4)&&resource(k)&&p.cards[k]){
   if(k===0){g.knights[i]++;g.phase='robber'}
   if(k===1){
@@ -361,10 +422,27 @@ function applyAction(r,m,actor){
    }
   }
  }else return false
+ const say=text=>r.lines.push(a.name+' が'+text)
+ if(t==='discard')say('資源を'+sum(m.give)+'枚破棄（'+amounts(m.give)+'）')
+ if(t==='gold')say('金鉱で'+resourceNames[k]+'×1を選択')
+ if(t==='pass')say('手番を終了しました')
+ if(t==='play'){
+  say(cardsJP[k]+(k===4?'カードを公開しました':'を使用しました'))
+  if(k===2)say('発見で'+amounts(m.want)+'を獲得')
+  if(k===3){
+   const taken=before.flatMap((v,j)=>j!==i&&v[m.kind]?[list[j].name+'から'+v[m.kind]+'枚']:[])
+   say(resourceNames[m.kind]+'を独占（'+(taken.join('、')||'獲得なし')+'）')
+  }
+ }
+ if(!payment||!sum(payment.need)){
+  const action={home:'開拓地を建設',road:'街道を建設',city:'都市に増築',buy:'発展カードを購入'}
+  if(Object.hasOwn(action,t))say(action[t])
+ }
  const records=reports(r)
  records[actor].actions++
  if(t==='play')count(records[i].played,k,1)
  g.autoTrade=!!payment&&sum(payment.need)>0
+ if(g.autoTrade)r.exchange={actor:i,give:payment.give,want:payment.need,build:t}
  if(payment){
   const rec=records[i]
   change(detail(p).gain,payment.need)
@@ -375,7 +453,7 @@ function applyAction(r,m,actor){
   count(rec.gain,'trade',sum(payment.need))
   count(rec.loss,'trade',sum(payment.give))
  }else{
-  const source=({home:'board',roll:'board',gold:'board',accept:'deal',discard:'seven',steal:'robber',trade:'trade',play:'dev'})[t]
+  const source=({home:'board',roll:'board',gold:'board',confirm:'deal',discard:'seven',steal:'robber',trade:'trade',play:'dev'})[t]
   if(source)list.forEach((q,j)=>q.hand.forEach((n,l)=>{
    const delta=n-before[j][l]
    if(delta)detail(q)[delta>0?'gain':'loss'][l]+=Math.abs(delta)
@@ -384,6 +462,12 @@ function applyAction(r,m,actor){
  }
  const {army,longest}=g
  score(r);g.bank=bank(r);g.sound=sound;g.award=g.army!==army&&g.army>=0?'LargestArmy':g.longest!==longest&&g.longest>=0?'LongestRoad':null
+ for(const [prev,next,title] of [[army,g.army,'最大騎士力'],[longest,g.longest,'最長交易路']]){
+  if(prev===next)continue
+  if(prev>=0)r.lines.push(list[prev].name+' が'+title+'を失いました')
+  if(next>=0)r.lines.push(list[next].name+' が'+title+'を獲得しました')
+ }
+ if(g.phase==='won')r.lines.push(list[r.turn].name+' が勝利しました')
  r.step++;return true
 }
 function validOffer(p,m){
@@ -398,7 +482,8 @@ function autoRoll(r){
  return act(r,{type:'roll'})
 }
 function cues(g){
- if(g.sound==='TradeAccept')return ['TradeAccept','TradeToBank']
+ if(g.sound==='TradeExecute')return ['TradeExecute','TradeToBank']
+ if(g.sound==='RollDice'&&g.phase==='discard')return ['RollDice','LoseCardsOn7']
  if(['VolcanicEruption','VolcanicDestruction'].includes(g.sound))return ['RollDice',g.sound]
  return [g.autoTrade?'TradeToBank':null,g.sound,g.award].filter(Boolean)
 }

@@ -256,6 +256,30 @@ main.waiting #waitingPage{display:block}
  #seats td,#waitingPage th{padding:4px 2px;font-size:11px}
  .waitingBottom section{min-height:160px}
 }
+#board .rollGlow{--edge:#ffd344;pointer-events:none}
+#board .rollGlow.blocked{--edge:#ff3426}
+#board svg .rollGlow{fill:none;stroke:var(--edge);stroke-width:3}
+#board svg .rollBuilding{stroke:#ffd344;stroke-width:3}
+#board svg .rollShade{filter:brightness(.48)}
+#world .rollGlow{position:absolute;background:var(--edge);clip-path:var(--rim)!important}
+#personal{padding:16px}
+#market,#giveUp{width:min(96vw,510px);border-radius:6px;background:#050608}
+#market>div:last-child,#giveUp>div{padding:12px}
+#market .dealTitle,#giveUp h2{padding:4px 10px;background:var(--bar);display:flex;align-items:center;justify-content:space-between}
+#market button,#giveUp button{margin:3px;min-height:30px}
+#market p,#giveUp p,#market h3{margin:6px 0;line-height:1.6;overflow-wrap:anywhere}
+#market small,#marketNote,#giveUp p{color:#ffdf78}
+#market small{display:block}
+.replyLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 0;border-bottom:1px solid #445365;overflow-wrap:anywhere}
+.replyLine button{margin-left:auto!important}
+.resourceStrip,.offerGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:center;text-align:center;margin:6px 0 10px}
+.offerGrid{grid-template-columns:36px repeat(5,minmax(0,1fr))}
+.offerGrid input{width:100%;padding:5px 2px;text-align:center;font-size:16px}
+#giveUp .resourceStrip button{padding:4px 0;margin:0;border:1px solid #64758a;border-radius:4px;background:#101f32;touch-action:manipulation}
+#giveUp .resourceStrip button:enabled:hover{border-color:#ffe07b;background:#154276}
+#giveUp .resourceStrip button:disabled{opacity:.45}
+.resourceStrip img,.offerGrid img{display:block;width:min(9vw,36px);margin:2px auto;pointer-events:none}
+#giveUp>div>button{display:block;width:45%;margin:8px auto}
 #colorTitle{text-align:center;color:#ffdf78;line-height:20px}
 #swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 #waitActions #swatches button{min-width:0;width:100%;height:26px;border:2px solid;border-radius:4px;padding:0;box-shadow:none;color:white;text-shadow:0 1px 2px black,0 -1px 2px black;font:bold 17px/20px Arial}

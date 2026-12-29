@@ -10,7 +10,7 @@
 <div id="controls" class="gameOnly">
 <button id="undo" disabled title="取り消せる行動はありません">取り消し</button><button id="cancel" disabled>選択解除</button><button id="negotiate">交渉</button><button id="bankBtn">銀行</button><button id="cardsBtn">発展カード</button><button id="reportBtn">Stat Report</button><span id="actSlot"></span>
 <button class="sep" id="download"><img src="/media/save.bmp" class="keyed" alt="">保存ファイルを出力</button>
-<button id="switch">2D表示</button><button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="拡大">＋</button><button id="resetView">視点リセット</button>
+<button id="viewSettings">表示設定</button><button id="switch">2D表示</button><button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="拡大">＋</button><button id="resetView">視点リセット</button>
 </div>
 <div id="shell">
 <nav>
@@ -27,6 +27,7 @@
 <br><label>砂漠の位置 <select id="desert"><option value="random">ランダム</option><option value="center">中央に固定</option><option value="outside">中央以外</option></select></label>
 <br><label>数字チップの配置 <select id="layout"><option value="random">ランダム（6・8の隣接なし）</option><option value="spiral">原作の周回配置（方向を抽選）</option><option value="abc">ABC配置（反時計回り）</option></select></label>
 <div>周回・ABC配置は開始する角を抽選し、砂漠を飛ばして外から内へ配置します。</div>
+<label>数字の向き <select id="numberDirection"><option value="tile">従来どおり（タイルごと）</option><option value="screen">画面の下に合わせる</option></select></label>
 <div id="hint">拡張マップでは砂漠の位置が火山か金鉱になります。どちらも生産時に資源を選べます。火山の周囲には初期配置できず、噴火で建物が被害を受けます。</div></details>
 <button id="create">新しい部屋を作る</button><hr>
 <label>招待コード<input id="code" maxlength="8" placeholder="8桁のコード"></label><div class="joinRow"><button id="join">部屋に参加する</button><button id="watch">観戦する</button></div><small>観戦は招待コードのみで、対戦中でも入れます。観戦者には盤面と入室後のチャットが表示されます。</small><details id="restoreMenu"><summary>保存した対戦を再開</summary>
@@ -56,7 +57,7 @@
 <h2>Cities Online</h2><div id="roomCode">招待コード　<b id="key"></b>　<span id="watchCount"></span></div><div id="rules"></div>
 <div class="gameOnly"><h2>サイコロの出目</h2><div id="history" aria-label="出目の回数"></div></div>
 <h2>ネットワーク</h2><div id="network"><div id="messages" role="log"></div><form id="chat"><input aria-label="チャット" placeholder="チャット" maxlength="180" autocomplete="off"><button>送信</button></form></div>
-<div id="helpSlot"><details id="help"><summary>遊び方</summary>ドラッグで回転・傾き、ホイールで拡大縮小、右ドラッグで移動。途中再開は各自のブラウザで「保存した対戦を再開」を開き、同じ招待コードの自分の席を選びます。<br>裏向きの発展カードがない場合は手番開始時に自動でサイコロを振ります。勝利点カードを含め、カードがある場合は手動です。<br>「取り消し」は直前の建設・銀行交換を1回だけ戻します。初期開拓地は街道を置くまで変更できます。カードの購入・使用、プレイヤーとの交換、最長交易路の移動や手番終了は戻せません。<br>赤い候補をクリックして開拓地と街道を順番に2組配置。2軒目の周囲から資源を獲得します。サイコロの合計と同じ土地から生産し、7なら8枚以上の人は半分（切り捨て）を捨て、手番の人が盗賊を移動。黒い駒の土地は生産しません。<br>街道＝木・土 各1<br>開拓地＝木・土・羊・麦 各1<br>都市化＝麦2・鉱3<br>開拓地1点、都市2点。最長交易路（5本以上）と最大騎士力（3枚以上）は各2点。自分の手番で非公開の勝利点カードも含め10点で勝利。<br>発展カード＝羊・麦・鉱 各1。勝利点は購入直後から何枚でも公開できます。ほかは購入した次の手番から1ターン1枚。港は隣接する開拓地・都市で利用できます。</details></div>
+<div id="helpSlot"><details id="help"><summary>遊び方</summary>「表示設定」で数字の向きを変更できます。<br>交渉では全員に条件を提示し、回答から1人を選びます。双方が確定すると交換成立です。「拒否」は今回のみ、「辞退」はこの手番中の交渉を断ります。<br>手番は開始時に抽選します。資源が8枚以上になると合計が赤く表示されます。7で手札が8枚以上のときは、資源をクリックかドラッグで半分（端数切り捨て）選び、確定してください。<br>ドラッグで回転・傾き、ホイールで拡大縮小、右ドラッグで移動。途中再開は各自のブラウザで「保存した対戦を再開」を開き、同じ招待コードの自分の席を選びます。<br>裏向きの発展カードがない場合は手番開始時に自動でサイコロを振ります。勝利点カードを含め、カードがある場合は手動です。<br>「取り消し」は直前の建設・銀行交換を1回だけ戻します。初期開拓地は街道を置くまで変更できます。カードの購入・使用、プレイヤーとの交換、最長交易路の移動や手番終了は戻せません。<br>赤い候補をクリックして開拓地と街道を順番に2組配置。2軒目の周囲から資源を獲得します。サイコロの合計と同じ土地から生産し、7なら8枚以上の人は半分（切り捨て）を捨て、手番の人が盗賊を移動。黒い駒の土地は生産しません。<br>街道＝木・土 各1<br>開拓地＝木・土・羊・麦 各1<br>都市化＝麦2・鉱3<br>開拓地1点、都市2点。最長交易路（5本以上）と最大騎士力（3枚以上）は各2点。自分の手番で非公開の勝利点カードも含め10点で勝利。<br>発展カード＝羊・麦・鉱 各1。勝利点は購入直後から何枚でも公開できます。ほかは購入した次の手番から1ターン1枚。港は隣接する開拓地・都市で利用できます。</details></div>
 <button id="exit">退出する</button></aside></div></div>
 <div id="bottom"><output id="status">接続中…</output><span id="notice" class="gameOnly">ドラッグで回転・右ドラッグで移動</span><span id="saveNote" class="gameOnly"></span></div>
 </main>
@@ -65,10 +66,28 @@
 <dialog id="removeSave" aria-labelledby="removeTitle"><form method="dialog"><h2 id="removeTitle">保存した対戦を削除</h2></form>
 <div class="deleteBody"><strong id="removeName"></strong><p>このブラウザから選択した保存データを削除します。元には戻せません。ほかの席や出力済みのファイルには影響しません。</p>
 <button id="keepSave" autofocus>キャンセル</button> <button id="confirmRemove">削除する</button></div></dialog>
+<dialog id="orientation"><form method="dialog"><button>閉じる</button><h2>表示設定</h2></form><div id="personal"></div></dialog>
+<dialog id="giveUp" aria-label="資源を捨てる"></dialog>
+<dialog id="market" aria-label="プレイヤーと交渉"></dialog>
 <dialog id="payment"><form method="dialog"><button>キャンセル</button><h2>銀行との自動交換</h2></form><div id="offers"></div></dialog>
 <script type="module" src="/scene.js"></script><script>
 const $=id=>document.getElementById(id)
 let state,flat=false,filterKind=null
+let upright=false
+try{upright=localStorage.getItem('cities.direction')==='screen'}catch{}
+for(const container of [null,'personal','settingFields']){
+ const label=container?$('numberDirection').parentElement.cloneNode(true):$('numberDirection').parentElement
+ const field=label.querySelector('select')
+ if(container){field.removeAttribute('id');$(container).append(label)}
+ field.className='direction';field.value=upright?'screen':'tile'
+ field.onchange=()=>{
+  upright=field.value==='screen'
+  document.querySelectorAll('.direction').forEach(e=>e.value=field.value)
+  try{localStorage.setItem('cities.direction',field.value)}catch{}
+  if(state?.g)draw(state)
+ }
+}
+$('viewSettings').onclick=()=>$('orientation').showModal()
 const modes={base:'標準',volcano:'火山島',gold:'金鉱島'}
 let selectedSave=null
 const savePrefix='cities-v1:'
@@ -245,6 +264,20 @@ function layoutTiles(g){
  }
  return [...sea.values(),...land]
 }
+let rollGlow=null,glowTimer
+function clearHighlight(){
+ clearTimeout(glowTimer)
+ if(!rollGlow)return
+ rollGlow=null
+ const svg=$('board').querySelector('svg')
+ svg.querySelectorAll('.rollGlow').forEach(el=>el.remove())
+ svg.querySelectorAll('.rollShade,.rollBuilding').forEach(el=>el.classList.remove('rollShade','rollBuilding'))
+ if(state?.g&&!flat)showBoard(state)
+}
+function glowTile(el,j){
+ el.setAttribute('class',j===rollGlow.blocked?'rollGlow blocked':'rollGlow')
+ el.setAttribute('aria-hidden','true')
+}
 function showBoard(m){
  tileHint(null,null)
 
@@ -254,7 +287,7 @@ function showBoard(m){
  document.querySelector('svg').style.display=active?'none':'block'
  $('switch').textContent=active?'2D表示':'3D表示'
  for(const id of ['minus','plus','resetView','notice'])$(id).hidden=!active
- if(active)window.board3D(m,send,colors,art,names,layoutTiles(m.g),tileHint)
+ if(active)window.board3D(m,send,colors,art,names,layoutTiles(m.g),tileHint,rollGlow,upright)
 }
 const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/room')
 function resourceText(v){return v.map((n,k)=>n?names[k]+'×'+n:'').filter(Boolean).join(' ＋ ')}
@@ -287,10 +320,26 @@ ws.onmessage=e=>{
  if(m.viewerCount!==undefined){if(m.viewers)audience(m.viewers);$('watchCount').textContent='観戦 '+m.viewerCount+'人';return}
  if(m.chat){if(m.notify)playSounds(['ChatMessageReceived']);logLine(m.chat.from+' ＞ '+m.chat.text,true);return}
  if(m.ended){sessionStorage.removeItem('seat');location.reload();return}
- if(m.error){if(!state)sessionStorage.removeItem('seat');$('status').textContent=m.error;if(state?.g)$('info').textContent='操作できません。資源・手番・枚数を確認してください。';return}
+ if(m.error){if($('market').open)$('marketNote').textContent=m.error;if(!state)sessionStorage.removeItem('seat');$('status').textContent=m.error;if(state?.g)$('info').textContent='操作できません。資源・手番・枚数を確認してください。';return}
+ if(m.exchange){
+  const {actor,partner,give,want,build,port}=m.exchange
+  const where=partner!=null?m.players[partner].name+' と交渉成立':build?'銀行・港で自動交換':port?'港で交換':'銀行で交換'
+  const action={road:'街道を建設',home:'開拓地を建設',city:'都市に増築',buy:'発展カードを購入'}
+  logLine(m.players[actor].name+'　'+where+'　'+resourceText(give)+' → '+resourceText(want)+(build?'　'+action[build]:''))
+ }
+ for(const line of m.lines||[])logLine(line)
+ if(m.drawn)logLine('あなたが引いた発展カード　'+m.drawn)
+ if(rollGlow&&m.g&&m.step!==state?.step)clearHighlight()
+ if(m.g&&m.sounds?.includes('RollDice')){
+  logLine(m.players[m.turn].name+(m.automatic?' が自動でサイコロを振りました':' がサイコロを振りました')+'　出目 '+m.g.dice.join('+')+' ＝ '+(m.g.dice[0]+m.g.dice[1]))
+  const total=m.g.dice[0]+m.g.dice[1]
+  const targets=new Set(m.g.rolls.flatMap((n,j)=>n===total?[j]:[]))
+  clearTimeout(glowTimer)
+  rollGlow=total!==7&&targets.size?{targets,blocked:m.g.robber,vertices:new Set([...targets].flatMap(j=>m.g.tiles[j].vs))}:null
+  if(rollGlow)glowTimer=setTimeout(clearHighlight,5000)
+ }
  if(m.sounds?.length){
   playSounds(m.sounds)
-  if(m.sounds.includes('UndoAction'))logLine(m.players[m.turn].name+' が直前の行動を取り消しました')
   if(m.sounds.includes('PlaceRobber')){
    const j=m.g.robber,n=m.g.rolls[j]
    logLine(m.players[m.turn].name+' が盗賊を移動　'+names[m.g.types[j]]+(n?'（'+n+'）':''))
@@ -300,14 +349,10 @@ ws.onmessage=e=>{
    const {from,to,kind}=m.theft
    logLine(m.players[to].name+' が '+m.players[from].name+' から '+(kind===undefined?'資源':names[kind])+' を1枚奪いました')
   }
-  if(m.sounds.includes('PlayVPCard'))logLine(m.players[m.turn].name+' が勝利点カードを公開しました')
   if(m.sounds.includes('NoSteal'))logLine('盗賊で資源を奪いませんでした')
-  if(m.sounds.includes('TradeAccept'))logLine('交渉成立　資源を交換しました')
+
  }
- if(m.automatic)logLine(m.players[m.turn].name+'　自動でサイコロを振りました')
  if(m.step!==state?.step){filterKind=null;$('payment').close()}
- if(m.g?.autoTrade&&m.sounds?.includes('TradeToBank'))logLine('不足分を銀行で自動交換しました')
- if(m.g&&m.step!==state?.step)logLine(m.players[m.turn].name+'　'+({home:'開拓地の配置',road:'街道の配置',roll:'手番開始',build:'建設・交換',roads:'街道建設',won:'勝利',gold:'資源選択',discard:'手札調整',robber:'盗賊移動',steal:'資源を奪う'})[m.g.phase]+(m.g.dice.length?'　出目 '+m.g.dice.join('+'):''))
  state=m
  colors=m.players.map((p,i)=>pieceColors[p.color]??legacyColors[i])
  waitingPage(m)
@@ -450,11 +495,145 @@ async function playSounds(names){
   logLine('効果音を再生できませんでした。音声の許可を確認してください。')
  }
 }
+function item(parent,tag,text=''){
+ const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
+}
+function command(parent,label,fn,disabled=false){
+ const b=item(parent,'button',label);b.type='button';b.disabled=disabled;b.onclick=fn;return b
+}
+function resourceIcon(parent,k){
+ const img=item(parent,'img');img.src='/media/'+art[k]+'.bmp';img.alt='';return img
+}
+function showDialog(el){
+ if(el.open)return
+ for(const other of document.querySelectorAll('dialog[open]'))other.close()
+ el.showModal()
+}
+function discardCards(m,sendMove){
+ const box=$('giveUp'),need=m.g.discards[m.id],key=m.code+'-'+m.g.roundId
+ if(box.open&&box.dataset.key===key)return
+ box.dataset.key=key;box.replaceChildren()
+ box.oncancel=e=>e.preventDefault()
+ item(box,'h2','7 が出ました　資源を捨てる')
+ const body=item(box,'div'),selected=[0,0,0,0,0]
+ const status=item(body,'p');status.setAttribute('aria-live','polite')
+ const strips=[0,1].map(i=>{
+  item(body,'strong',i?'捨てるカード':'手札')
+  const strip=item(body,'div');strip.className='resourceStrip'
+  strip.ondragover=e=>e.preventDefault()
+  strip.ondrop=e=>{
+   e.preventDefault()
+   const data=e.dataTransfer.getData('text/plain')
+   if(/^[01]:[0-4]$/.test(data)&&+data[0]!==i)move(+data[0],+data[2])
+  }
+  return m.hand.map((_,k)=>{
+   const b=command(strip,'',()=>move(i,k))
+   b.ondragstart=e=>e.dataTransfer.setData('text/plain',i+':'+k)
+   resourceIcon(b,k).draggable=false
+   return {b,count:item(b,'span')}
+  })
+ })
+ const ok=command(body,'確定',()=>sendMove('discard',{give:selected,roundId:m.g.roundId}))
+ function move(i,k){
+  if(strips[i][k].b.disabled)return
+  selected[k]+=i?-1:1;refresh()
+ }
+ function refresh(){
+  const left=need-selected.reduce((a,b)=>a+b,0)
+  status.textContent='クリックかドラッグで移動　残り '+left+' 枚（合計 '+need+' 枚）'
+  ok.disabled=left!==0
+  strips.forEach((strip,i)=>strip.forEach(({b,count},k)=>{
+   const n=i?selected[k]:m.hand[k]-selected[k]
+   count.textContent=names[k]+' ×'+n
+   b.disabled=!n||(!i&&!left);b.draggable=!b.disabled
+   b.setAttribute('aria-label',names[k]+(i?'を戻す':'を捨てる')+'　'+n+'枚')
+  }))
+ }
+ refresh();showDialog(box)
+}
+let draft
+function tradeWindow(m,sendMove){
+ const {g,id,turn,players,hand}=m,d=g.offer,mine=id===turn,box=$('market')
+ const who=j=>players[j].name,sel=d?.selected,refused=j=>g.refused?.includes(j)
+ const key=d?d.id+'-'+(sel?.id||0):'new'
+ if(!draft||draft.key!==key||!d&&!box.open){
+  const old=mine?d:d?.replies[id]?.give?d.replies[id]:d
+  draft={key,give:[...(mine?old?.give:old?.want)||[0,0,0,0,0]],want:[...(mine?old?.want:old?.give)||[0,0,0,0,0]]}
+ }
+ box.dataset.key=key
+ const pos=box.scrollTop,focus=box.contains(document.activeElement)?document.activeElement?.dataset.input:null
+ box.replaceChildren()
+ const bar=item(box,'div');bar.className='dealTitle'
+ item(bar,'strong',sel?'交換の最終確認':'プレイヤーと交渉')
+ command(bar,'閉じる',()=>box.close())
+ const body=item(box,'div'),note=item(body,'p');note.id='marketNote'
+ const terms=o=>resourceText(o.give)+' → '+resourceText(o.want)
+ const enough=v=>v.every((n,k)=>hand[k]>=n)
+ if(sel){
+  const j=sel.partner,reply=d.replies[j]
+  note.textContent=who(turn)+' と '+who(j)+' の交換'
+  item(body,'p',who(turn)+' が渡す　'+resourceText(reply.give))
+  item(body,'p',who(j)+' が渡す　'+resourceText(reply.want))
+  for(const k of [turn,j])item(body,'p',who(k)+(sel.confirmed.includes(k)?'　確定済み':'　確認中'))
+  if(mine||id===j){
+   command(body,'交換を確定',()=>sendMove('confirm'),sel.confirmed.includes(id))
+   command(body,mine?'回答一覧に戻る':'この交換を断る',()=>sendMove('back'))
+  }
+ }else{
+  if(d){
+   note.textContent=who(turn)+' の提案　'+terms(d)+'（渡す → 受け取る）'
+   players.forEach((p,j)=>{
+    if(j===turn)return
+    const r=d.replies[j],line=item(body,'div')
+    line.className='replyLine'
+    const label=!p.online?'離席中':refused(j)?'辞退':({accept:'同意',counter:'対案',reject:'拒否'})[r?.status]||'回答待ち'
+    item(line,'strong',p.name+'　'+label).style.color=lightColors[p.color]||colors[j]
+    if(r?.give){
+     item(line,'span',terms(r))
+     if(mine)command(line,'選択',()=>sendMove('choose',{target:j}),!p.online||!enough(r.give)).setAttribute('aria-label',p.name+' を選択')
+     else if(j!==id&&!refused(id))command(line,'同じ条件を提示',()=>sendMove('counter',{give:r.want,want:r.give}),!enough(r.want))
+    }
+   })
+   if(!mine&&!refused(id)){
+    item(body,'p','あなたが渡す　'+resourceText(d.want)+'　受け取る　'+resourceText(d.give))
+    command(body,'同意',()=>sendMove('accept'),!enough(d.want))
+    command(body,'拒否',()=>sendMove('reject'))
+    command(body,'この手番は辞退',()=>sendMove('refuse'))
+   }
+  }
+  if(mine||!refused(id)){
+   item(body,'h3',mine?(d?'条件を変更':'全員に提案'):'対案を作成')
+   const spread=item(body,'div');spread.className='offerGrid'
+   item(spread,'span')
+   hand.forEach((n,k)=>{const e=item(spread,'span');resourceIcon(e,k);item(e,'span',names[k]+' ×'+n)})
+   for(const [key,label] of [['give','渡す'],['want','受取']]){
+    item(spread,'span',label)
+    hand.forEach((n,k)=>{
+     const f=item(spread,'input');f.type='number';f.min=0;f.max=key==='give'?n:19
+     f.value=draft[key][k];f.dataset.input=key+k;f.setAttribute('aria-label',label+' '+names[k])
+     f.onfocus=()=>f.select()
+     f.oninput=()=>{draft[key][k]=f.valueAsNumber||0;validate()}
+    })
+   }
+   const sendBtn=command(body,mine?'全員に提案する':'対案を送る',()=>sendMove(mine?'offer':'counter',{give:draft.give,want:draft.want}))
+   const hint=item(body,'small')
+   function validate(){
+    const {give,want}=draft
+    const error=!give.some(Boolean)||!want.some(Boolean)?'双方の資源を指定してください':!enough(give)?'手札が不足しています':give.some((v,k)=>v&&want[k])?'同じ資源は交換できません':[...give,...want].some(v=>v<0||v>19||!Number.isInteger(v))?'枚数を確認してください':''
+    sendBtn.disabled=!!error;hint.textContent=error
+   }
+   validate()
+  }else item(body,'p','この手番の交渉を辞退しました。')
+ }
+ if(d&&mine)command(body,'交渉を終了',()=>sendMove('cancelOffer'))
+ showDialog(box);box.scrollTop=pos
+ if(focus)box.querySelector('[data-input="'+focus+'"]')?.focus({preventScroll:true})
+}
 function controls(m){
  const {g,id,turn,hand,cards,fresh,rates}=m, mine=id===turn, phase=g.phase
  const panel=$('panel'),other=$('other'),deal=g.offer,active=mine&&!deal,canBuild=active&&phase==='build'
  const who=i=>m.players[i].name
- const sendMove=(type,data={})=>send(type,{step:m.step,...data})
+ const sendMove=(type,data={})=>send(type,{step:m.step,offerId:deal?.id,selection:deal?.selected?.id,...data})
  panel.replaceChildren();other.replaceChildren()
  function put(parent,tag,text=''){
   const e=document.createElement(tag);e.textContent=text;parent.append(e);return e
@@ -465,17 +644,6 @@ function controls(m){
  function select(parent,arr){
   const e=put(parent,'select');arr.forEach((v,i)=>e.add(new Option(v,i)));return e
  }
- function row(parent,label,max,values=[]){
-  const box=put(parent,'div',label);box.className='row'
-  const fields=names.slice(0,5).map((n,k)=>{
-   const el=put(box,'label',n)
-   const f=put(el,'input');f.type='number';f.min=0;f.max=max[k];f.value=values[k]||0
-   f.onfocus=()=>f.select()
-   return f
-  })
-  return ()=>fields.map(f=>+f.value)
- }
- const display=v=>v.map((x,k)=>x?names[k]+x:'').filter(Boolean).join('・')
  const desc={home:'開拓地を配置',road:'街道を配置',roads:'無料の街道を配置　残り'+g.left+'本',roll:'サイコロを振る',build:'建設・交換',won:'勝利！',robber:'盗賊の移動先を選択',steal:'奪う相手を選択',discard:'資源を捨てるのを待っています'}
  $('info').textContent=deal?'交換の交渉中':phase==='discard'?'7 が出ました　手札調整中':who(turn)+'　'+desc[phase]
  for(const n of g.dice){const img=put($('info'),'img');img.src='/media/'+n+'.bmp';img.alt=String(n)}
@@ -489,32 +657,25 @@ function controls(m){
   $('info').textContent=who(g.chooser)+' が資源を選択　残り'+g.gold[g.chooser]+'枚'
   if(g.chooser===id)g.bank.forEach((n,target)=>button(panel,names[target]+' を受け取る',()=>sendMove('gold',{target}),!n))
  }
- if(phase==='discard'&&g.discards[id]){
-  const give=row(panel,g.discards[id]+'枚捨てる',hand)
-  button(panel,'確定',()=>sendMove('discard',{give:give(),roundId:g.roundId}))
- }
+ if(phase==='discard'){
+  const waiting=m.players.filter((_,j)=>g.discards[j]).map(p=>p.name).join('、')
+  $('info').textContent='手札調整中　'+waiting+' の選択待ち'
+  if(g.discards[id])discardCards(m,sendMove)
+  else $('giveUp').close()
+ }else $('giveUp').close()
  if(mine&&phase==='robber')put(panel,'p','現在地以外の陸タイルをクリックして盗賊を移動します。')
  if(mine&&phase==='steal')put(panel,'p','黄色い輪の開拓地・都市を選ぶと1枚奪います。盗賊を選ぶと奪わずに進みます。')
  if(mine&&phase==='steal')button(panel,'奪わない',()=>sendMove('skipSteal'))
  if(mine&&phase==='steal')for(const target of g.victims)button(panel,who(target)+' から1枚奪う',()=>sendMove('steal',{target}))
- if(deal){
-  put(panel,'p',who(deal.from)+' → '+who(deal.to)+'　'+display(deal.give)+' を渡し、'+display(deal.want)+' を受け取る')
-  if(deal.to===id){
-   button(panel,'承認する',()=>sendMove('accept'),deal.want.some((v,k)=>v>hand[k]))
-   button(panel,'断る',()=>sendMove('reject'))
-  }else if(deal.from===id)button(panel,'取り消す',()=>sendMove('reject'))
- }
- if(canBuild||deal?.to===id){
-  const box=put(panel,'details');put(box,'summary',deal?'対案を出す':'プレイヤーと交渉')
-  let target
-  if(!deal){
-   target=put(box,'select')
-   m.players.forEach((p,i)=>{if(i!==id&&p.online)target.add(new Option(p.name,i))})
-  }
-  const give=row(box,'渡す',hand,deal?.want),want=row(box,'受取',Array(5).fill(19),deal?.give)
-  button(box,deal?'対案を送る':'交換を提案',()=>sendMove(deal?'counter':'offer',{target:+target?.value,give:give(),want:want()}))
- }
-
+ if(canBuild||deal){
+  const open=()=>tradeWindow(m,sendMove)
+  button(panel,deal?'交渉状況を確認':'プレイヤーと交渉',open)
+  $('negotiate').onclick=open
+  if(deal){
+   const key=deal.id+'-'+(deal.selected?.id||0)
+   if($('market').open||$('market').dataset.key!==key&&!g.refused?.includes(id))open()
+  }else if($('market').open){if($('market').dataset.key==='new')open();else $('market').close()}
+ }else $('market').close()
  updatePanels(m,canBuild)
  const deck=put(other,'div');deck.className='deck'
  cards.forEach((n,k)=>{
@@ -575,13 +736,16 @@ function draw(m){
   im.style.clipPath='polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%)'
   if(title){const label=document.createElementNS(svg.namespaceURI,'title');label.textContent=title;im.append(label)}
   if((moving&&(j===undefined||j===g.robber))||(stealing&&j!==g.robber))im.style.filter='brightness(.48)'
+  const dim=rollGlow&&!rollGlow.targets.has(j)
+  if(dim)im.classList.add('rollShade')
   if(j===undefined)continue
   im.dataset.tile=j
-  if(n)add('image',{href:'/media/'+String(n).padStart(2,'0')+'.jpg',x:x-17,y:y-17,width:34,height:34,style:'pointer-events:none;clip-path:circle(50%);transform-box:fill-box;transform-origin:center;transform:rotate('+((j*137+25)%360)+'deg)'})
+  if(rollGlow?.targets.has(j))glowTile(add('polygon',{points:g.tiles[j].vs.map(v=>pts[v].join(',')).join(' '),'pointer-events':'none'}),j)
+  if(n)add('image',{class:dim?'rollShade':'',href:'/media/'+String(n).padStart(2,'0')+'.jpg',x:x-17,y:y-17,width:34,height:34,style:'pointer-events:none;clip-path:circle(50%);transform-box:fill-box;transform-origin:center;transform:rotate('+(upright?0:(j*137+25)%360)+'deg)'})
   if(j===g.robber){
    const cx=x+(n?33:0)
-   add('circle',{cx,cy:y,r:11,fill:'#25221d',stroke:'#100e09','stroke-width':2,'pointer-events':'none'})
-   add('circle',{cx,cy:y-2,r:7,fill:'#444047','pointer-events':'none'})
+   add('circle',{class:rollGlow?'rollShade':'',cx,cy:y,r:11,fill:'#25221d',stroke:'#100e09','stroke-width':2,'pointer-events':'none'})
+   add('circle',{class:rollGlow?'rollShade':'',cx,cy:y-2,r:7,fill:'#444047','pointer-events':'none'})
    if(stealing)targets.push(()=>interactive(add('circle',{cx,cy:y,r:16,class:'robberRing'}),'盗賊を選択して奪わない',()=>send('skipSteal',{step:m.step})))
   }else if(moving)targets.push(()=>{
    const hit=add('polygon',{points:g.tiles[j].vs.map(v=>pts[v].join(',')).join(' '),class:'robberTile'})
@@ -595,12 +759,12 @@ function draw(m){
  }
  g.edges.forEach(([a,b],k)=>{
   const [x1,y1]=pts[a],[x2,y2]=pts[b]
-  if(k in g.roads)add('line',{x1,y1,x2,y2,stroke:colors[g.roads[k]],'stroke-width':10})
+  if(k in g.roads)add('line',{class:rollGlow?'rollShade':'',x1,y1,x2,y2,stroke:colors[g.roads[k]],'stroke-width':10})
   if(o.road?.includes(k))pick('road',k,(x1+x2)/2,(y1+y2)/2)
  })
  pts.forEach(([x,y],k)=>{
   const h=g.houses[k]
-  if(h)add('path',{d:h.city?'M-15 11V-6H-4V-15H13V11Z':'M-11 10V-3L0 -13L11 -3V10Z',transform:'translate('+x+' '+y+')',fill:colors[h.owner],stroke:'#102529','stroke-width':2})
+  if(h)add('path',{class:rollGlow?(rollGlow.vertices.has(k)?'rollBuilding':'rollShade'):'',d:h.city?'M-15 11V-6H-4V-15H13V11Z':'M-11 10V-3L0 -13L11 -3V10Z',transform:'translate('+x+' '+y+')',fill:colors[h.owner],stroke:'#102529','stroke-width':2})
   if(stealing&&h&&g.tiles[g.robber].vs.includes(k)&&g.victims.includes(h.owner)){
    targets.push(()=>interactive(add('circle',{cx:x,cy:y,r:18,class:'robberRing'}),m.players[h.owner].name+' から1枚奪う '+(k+1),()=>send('steal',{target:h.owner,step:m.step})))
   }
@@ -639,6 +803,7 @@ function icon(name,alt=''){
 }
 function metric(name,label,value){
  const el=document.createElement('span')
+ if(name==='resback'&&value>=8)el.style.color='red'
  el.title=label+' '+value
  el.append(icon(name,label),String(value))
  return el
@@ -729,7 +894,7 @@ function updatePanels(m,canBuild){
   div.append(String(n),bar,String(i+2));return div
  }))
  if(m.spectator)return
- $('negotiate').disabled=!canBuild
+ $('negotiate').disabled=!canBuild&&!g.offer
  $('bankBtn').disabled=!canBuild
  $('cardsBtn').disabled=!m.cards.some(Boolean)&&!m.fresh.some(Boolean)
  $('cancel').disabled=!filterKind
@@ -747,7 +912,7 @@ function updatePanels(m,canBuild){
   b.classList.toggle('chosen',filterKind===type)
   b.onclick=()=>{
    if(type==='buy')return send('buy',{step:state.step})
-   filterKind=filterKind===type?null:type;draw(state)
+   clearHighlight();filterKind=filterKind===type?null:type;draw(state)
   }
   $('build').append(b)
  }
@@ -757,10 +922,6 @@ $('undo').onclick=()=>{
  send('undo',{step:state.step})
 }
 $('cancel').onclick=()=>{filterKind=null;draw(state)}
-$('negotiate').onclick=()=>{
- const box=$('panel').querySelector('details')
- if(box)box.open=!box.open
-}
 $('bankBtn').onclick=()=>{$('from').focus();$('trade').scrollIntoView({block:'nearest'})}
 $('cardsBtn').onclick=()=>{$('other').scrollIntoView({block:'nearest'});$('other').animate([{backgroundColor:'#0060e0'},{backgroundColor:'black'}],800)}
 $('netBtn').onclick=()=>{$('restoreMenu').open=false;$('mode').closest('details').open=false;$('nick').focus()}
